@@ -1,0 +1,431 @@
+@import "tailwindcss";
+@config "../../tailwind.config.ts";
+
+/* Menu palette defaults (the original black and white); the menu's palette picker overrides these at runtime. */
+:root {
+  --menu-bg: #000000;
+  --menu-text: #ffffff;
+  --menu-accent: #ffffff;
+  --footer-bg: #ffffff;
+  --footer-text: #0a0a0a;
+}
+
+/*
+ * Footer wordmark: photos show only through the letters. On light footers a white plate with black
+ * letters is screened over the photos, and the result multiplied onto the footer colour; dark
+ * footers flip it (black plate, white letters, multiply, then screen) so the ground stays exact.
+ */
+[data-wordmark] {
+  mix-blend-mode: multiply;
+}
+
+[data-wordmark-plate] {
+  background: #ffffff;
+  color: #000000;
+  mix-blend-mode: screen;
+}
+
+html[data-footer-tone="dark"] [data-wordmark] {
+  mix-blend-mode: screen;
+}
+
+html[data-footer-tone="dark"] [data-wordmark-plate] {
+  background: #000000;
+  color: #ffffff;
+  mix-blend-mode: multiply;
+}
+
+@layer base {
+  body {
+    @apply bg-canvas font-body text-ink antialiased;
+  }
+
+  ::selection {
+    @apply bg-ink text-paper;
+  }
+}
+
+/*
+ * Opening intro, driven by html[data-intro]:
+ *   unset    → letters roll on a blank screen while the counter loads
+ *   "reveal" → overlay fades and photos rise in behind the still-centred name
+ *   "play"   → name glides into its corner, fixed controls slide in from their edges
+ *   "done"   → everything at rest
+ * Phase timings live in Intro.tsx. The --intro-pad-* values must match the Navbar padding.
+ */
+[data-intro-logo] {
+  --intro-pad-x: 0.75rem;
+  --intro-pad-y: 1.5rem;
+  --intro-scale: 1.5;
+  --logo-x: 0px;
+  transform: translate(var(--logo-x), 0) scale(1);
+  transition: transform 1400ms cubic-bezier(0.76, 0, 0.24, 1);
+}
+
+/*
+ * Couple galleries (html[data-gallery], set by GalleryView) rest the name at top centre and hide
+ * the scrollbar, since the page reads sideways.
+ */
+html[data-gallery] [data-intro-logo] {
+  --logo-x: calc(50vw - var(--intro-pad-x) - 50%);
+}
+
+html[data-gallery] {
+  scrollbar-width: none;
+}
+
+html[data-gallery]::-webkit-scrollbar {
+  display: none;
+}
+
+@media (min-width: 48rem) {
+  [data-intro-logo] {
+    --intro-pad-x: 1.25rem;
+    --intro-scale: 2.4;
+  }
+}
+
+@media (min-width: 80rem) {
+  [data-intro-logo] {
+    --intro-scale: 3;
+  }
+}
+
+html:not([data-intro]) [data-intro-logo],
+html[data-intro="reveal"] [data-intro-logo] {
+  transform: translate(
+      calc(50vw - var(--intro-pad-x) - 50%),
+      calc(50vh - var(--intro-pad-y) - 50%)
+    )
+    scale(var(--intro-scale));
+}
+
+html[data-intro="play"] [data-intro-logo] {
+  transition: transform 1800ms cubic-bezier(0.76, 0, 0.24, 1);
+}
+
+/*
+ * Each letter rolls up out of its mask, jumps (hidden) to just below, and rolls back up into
+ * place, rippling across the name. --i is each letter's position. The roll ends on the
+ * letter's own resting position, so removing the animation at "reveal" moves nothing.
+ * No will-change here: dropping a promoted layer re-rasterises the text and nudges it.
+ * The last letter lands at ~2000ms (200 + 24 × 32 + 1000), matching MIN_LOAD_MS in Intro.tsx.
+ */
+html:not([data-intro]) [data-intro-letter] {
+  animation: intro-letter-roll 1000ms both;
+  animation-delay: calc(var(--i) * 32ms + 200ms);
+}
+
+@keyframes intro-letter-roll {
+  0% {
+    transform: translateY(0);
+    animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45);
+  }
+  50% {
+    transform: translateY(-130%);
+  }
+  50.01% {
+    transform: translateY(130%);
+    animation-timing-function: cubic-bezier(0, 0.55, 0.45, 1);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+/*
+ * Grid photos rise into their tiles; Intro.tsx shuffles --i on each load for a random order.
+ * The same transition is declared for "play" so photos still rising when the name starts
+ * moving carry on smoothly instead of snapping into place.
+ */
+html:not([data-intro]) [data-intro-rise] {
+  transform: translateY(100%);
+  will-change: transform;
+}
+
+html[data-intro="reveal"] [data-intro-rise],
+html[data-intro="play"] [data-intro-rise] {
+  transition: transform 1700ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition-delay: calc(var(--i) * 180ms + 250ms);
+  will-change: transform;
+}
+
+/* Fixed controls slide in from the edge they sit on, once the name starts moving. */
+html:not([data-intro]) [data-intro-from="right"],
+html[data-intro="reveal"] [data-intro-from="right"] {
+  transform: translateX(calc(100% + 2.5rem));
+}
+
+html:not([data-intro]) [data-intro-from="bottom"],
+html[data-intro="reveal"] [data-intro-from="bottom"] {
+  transform: translateY(calc(100% + 4rem));
+}
+
+html[data-intro="play"] [data-intro-from] {
+  transition: transform 1500ms cubic-bezier(0.16, 1, 0.3, 1) 700ms;
+}
+
+html[data-intro="reveal"] .intro-overlay,
+html[data-intro="play"] .intro-overlay {
+  opacity: 0;
+  transition: opacity 1100ms cubic-bezier(0.33, 1, 0.68, 1);
+}
+
+html[data-intro="done"] .intro-overlay {
+  display: none;
+}
+
+/*
+ * Couple gallery entrance, started by GalleryView setting [data-entered] on the gallery once
+ * the page is visible (after the intro on a fresh load, straight away on navigation):
+ * the cover unveils upward as it settles from a slight zoom, while the names rise line by line.
+ */
+[data-gallery-cover] {
+  clip-path: inset(100% 0 0 0);
+  transition: clip-path 1600ms cubic-bezier(0.76, 0, 0.24, 1);
+}
+
+[data-gallery-cover] > * {
+  transform: scale(1.2);
+  transition: transform 2600ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+[data-gallery-line] {
+  transform: translateY(115%);
+  transition: transform 1400ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition-delay: calc(var(--i) * 120ms + 450ms);
+}
+
+[data-gallery-fade] {
+  opacity: 0;
+  transform: translateY(0.75rem);
+  transition:
+    opacity 1200ms cubic-bezier(0.33, 1, 0.68, 1),
+    transform 1200ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition-delay: calc(var(--i) * 120ms + 450ms);
+}
+
+/* BACK and the image number slide in from the left edge, like MENU and CONTACT from the right. */
+[data-gallery-edge] {
+  transform: translateX(calc(-100% - 2.5rem));
+  transition: transform 1500ms cubic-bezier(0.16, 1, 0.3, 1) 700ms;
+}
+
+[data-entered] [data-gallery-cover] {
+  clip-path: inset(0);
+}
+
+[data-entered] [data-gallery-cover] > *,
+[data-entered] [data-gallery-edge],
+[data-entered] [data-gallery-line],
+[data-entered] [data-gallery-fade] {
+  opacity: 1;
+  transform: none;
+}
+
+/* Gallery photos fade in once decoded rather than popping in mid-scroll. */
+[data-gallery-photo] {
+  opacity: 0;
+  transition: opacity 900ms cubic-bezier(0.33, 1, 0.68, 1);
+}
+
+[data-gallery-photo][data-loaded] {
+  opacity: 1;
+}
+
+/* Phones scroll the gallery vertically; each photo fades up from a gentle zoom as it arrives. */
+@media (max-width: 47.99rem) {
+  /* Every scroll settles with a screen or photo centred, like flicking through prints. */
+  html[data-gallery] {
+    scroll-snap-type: y mandatory;
+  }
+
+  [data-gallery-snap] {
+    scroll-snap-align: center;
+  }
+
+  [data-gallery-reveal] {
+    opacity: 0;
+    transition: opacity 700ms cubic-bezier(0.33, 1, 0.68, 1);
+  }
+
+  [data-gallery-reveal] > img {
+    scale: 1.05;
+    transition:
+      scale 1300ms cubic-bezier(0.16, 1, 0.3, 1),
+      opacity 700ms cubic-bezier(0.33, 1, 0.68, 1);
+  }
+
+  [data-gallery-reveal][data-inview] {
+    opacity: 1;
+  }
+
+  [data-gallery-reveal][data-inview] > img {
+    scale: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-intro-logo],
+  [data-gallery-cover],
+  [data-gallery-cover] > *,
+  [data-gallery-edge],
+  [data-gallery-line],
+  [data-gallery-fade],
+  [data-gallery-photo],
+  [data-gallery-reveal],
+  [data-gallery-reveal] > img {
+    transition: none !important;
+  }
+}
+
+/*
+ * New pages fade in. Opacity only, and backwards fill so nothing lingers once it ends: a
+ * lingering opacity or transform would isolate the page from the inverted fixed controls.
+ */
+.page-enter {
+  animation: page-enter 700ms cubic-bezier(0.33, 1, 0.68, 1) backwards;
+}
+
+/* Footer wordmark: letters rise one after another once it scrolls into view. */
+[data-footer-letter] {
+  transform: translateY(105%);
+  transition: transform 1100ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition-delay: calc(var(--i) * 45ms);
+}
+
+[data-inview] [data-footer-letter] {
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-footer-letter] {
+    transform: none;
+    transition: none;
+  }
+}
+
+/* The corner * filter slips away while the footer wordmark fills the bottom of the screen. */
+[data-category-filter] {
+  transition:
+    opacity 500ms cubic-bezier(0.33, 1, 0.68, 1),
+    translate 700ms cubic-bezier(0.16, 1, 0.3, 1),
+    visibility 500ms;
+}
+
+html[data-footer] [data-category-filter] {
+  opacity: 0;
+  translate: 0 2rem;
+  visibility: hidden;
+}
+
+/* Credit underline: sweeps out to the right, then redraws from the left. */
+/* Inquiry page: headline lines rise out of their masks once the intro reveals the page, or on arrival. */
+html:not([data-intro]) [data-inquire-line] {
+  transform: translateY(110%);
+}
+
+html[data-intro] [data-inquire-line] {
+  animation: inquire-line-rise 1400ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(var(--i) * 140ms + 200ms);
+}
+
+@keyframes inquire-line-rise {
+  from {
+    transform: translateY(110%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes about-hero-settle {
+  from {
+    scale: 1.22;
+  }
+}
+
+@keyframes about-hero-nudge {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 0.3em;
+  }
+}
+
+@keyframes inquire-count {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes inquire-thanks-in {
+  from {
+    clip-path: inset(100% 0 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-inquire-line] {
+    animation: none !important;
+    transform: none !important;
+  }
+}
+
+@keyframes underline-sweep {
+  0% {
+    transform: scaleX(1);
+    transform-origin: right;
+  }
+  50% {
+    transform: scaleX(0);
+    transform-origin: right;
+  }
+  50.01% {
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+  100% {
+    transform: scaleX(1);
+    transform-origin: left;
+  }
+}
+
+/* "Scroll for more" bar: a line draws downward from the top, then is wiped away from the top, on repeat. */
+@keyframes scroll-cue {
+  0% {
+    clip-path: inset(0 0 100% 0);
+  }
+  45% {
+    clip-path: inset(0);
+  }
+  55% {
+    clip-path: inset(0);
+  }
+  100% {
+    clip-path: inset(100% 0 0 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-scroll-cue] {
+    animation: none !important;
+  }
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-enter {
+    animation: none;
+  }
+}
