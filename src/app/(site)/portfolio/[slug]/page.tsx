@@ -21,7 +21,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   return {
     title: gallery.title,
-    description: `${gallery.subtitle} ${gallery.title}, ${gallery.venue}, ${gallery.city}.`,
+    description: `${[
+      `${gallery.subtitle} ${gallery.title}`,
+      gallery.venue,
+      gallery.city,
+    ]
+      .filter(Boolean)
+      .join(", ")}.`,
     openGraph: { images: [gallery.cover] },
   };
 }

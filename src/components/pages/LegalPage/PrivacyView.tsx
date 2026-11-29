@@ -20,10 +20,10 @@ const SECTIONS: { title: string; body: React.ReactNode }[] = [
     title: "Who we are",
     body: (
       <p>
-        {SITE_NAME} is a wedding photography and film studio led by Gautam
-        Khullar, based in {CONTACT_DETAILS.city}. This policy explains what
-        happens to the details you share with us through this website. For any
-        question about it, write to {email}.
+        {SITE_NAME} is a wedding film and photography studio based in{" "}
+        {CONTACT_DETAILS.city}. This policy explains what happens to the details
+        you share with us through this website. For any question about it, write
+        to {email}.
       </p>
     ),
   },

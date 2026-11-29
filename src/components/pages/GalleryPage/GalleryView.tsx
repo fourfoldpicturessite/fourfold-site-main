@@ -8,8 +8,10 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
+  ViewTransition,
 } from "react";
 import { ROUTES, type Gallery, type GalleryImage } from "@/lib/constants";
+import { coverTransitionName, settleCoverMorph } from "@/lib/coverMorph";
 import { allowHorizontalGestures, useLenis } from "@/lib/lenis";
 import { SIDE_LABEL } from "@/lib/sideLabel";
 import { cn } from "@/lib/utils";
@@ -128,6 +130,9 @@ export default function GalleryView({
       behavior: reducedMotion ? "instant" : "smooth",
     });
   };
+
+  // Arrived through a cover morph: let it land before the cover's own entrance rules return.
+  useEffect(() => settleCoverMorph(), []);
 
   useEffect(() => {
     const section = sectionRef.current;
@@ -508,20 +513,27 @@ export default function GalleryView({
             data-gallery-snap
             className="relative h-svh w-full shrink-0 overflow-hidden md:h-full md:w-[50vw]"
           >
-            <div data-gallery-cover className="absolute inset-0">
-              <div className="absolute inset-0">
-                <Image
-                  src={gallery.cover}
-                  alt={gallery.title}
-                  fill
-                  loading="eager"
-                  fetchPriority="high"
-                  quality={90}
-                  sizes="(min-width: 768px) 75vw, 150vw"
-                  className="object-cover"
-                />
+            {/* The home-page frame grows into this cover when a couple is opened from there. */}
+            <ViewTransition
+              name={coverTransitionName(gallery.slug)}
+              share="morph"
+              default="none"
+            >
+              <div data-gallery-cover className="absolute inset-0">
+                <div className="absolute inset-0">
+                  <Image
+                    src={gallery.cover}
+                    alt={gallery.title}
+                    fill
+                    loading="eager"
+                    fetchPriority="high"
+                    quality={90}
+                    sizes="(min-width: 768px) 75vw, 150vw"
+                    className="object-cover object-top"
+                  />
+                </div>
               </div>
-            </div>
+            </ViewTransition>
           </div>
 
           <div

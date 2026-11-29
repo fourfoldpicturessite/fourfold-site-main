@@ -5,21 +5,41 @@ import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import Container from "@/components/common/Container";
 import Logo from "@/components/common/Logo";
+import RollingLabel from "@/components/common/RollingLabel";
 import Menu, { PANEL_CLOSE_MS } from "@/components/layout/Menu";
-import { ROUTES } from "@/lib/constants";
+import {
+  CONTACT_DETAILS,
+  ROUTES,
+  SITE_NAME,
+  SITE_SHORT_NAME,
+} from "@/lib/constants";
 import { pauseScroll, resumeScroll } from "@/lib/lenis";
-import { GK_MASK, GK_SIZE } from "@/lib/monogram";
-import { SIDE_LABEL } from "@/lib/sideLabel";
 import { cn } from "@/lib/utils";
 
+/**
+ * Corner labels in the brand's sans (Futura, as in "PICTURES"): small, widely tracked capitals
+ * whose letters roll on hover.
+ */
+const CORNER_LABEL =
+  "group pointer-events-auto cursor-pointer font-brand-sub text-xs leading-none font-medium tracking-[0.22em] uppercase md:text-[0.9375rem]";
+
+/**
+ * Four corners: Fourfold top-left, MENU top-right, INQUIRE bottom-left, PICTURES bottom-right.
+ * Hovering INQUIRE slides the studio's email out beside it, one click from writing. Pages whose
+ * bottom-left edge is already in use (a couple's gallery, the portfolio's own menu) move INQUIRE
+ * up beside MENU; the inquiry page drops it.
+ */
 export default function Navbar() {
   const pathname = usePathname();
   const menuId = useId();
   // Tied to the page it was opened on, so any navigation closes it.
   const [openOn, setOpenOn] = useState<string | null>(null);
   const open = openOn === pathname;
-  // These pages carry the interactive monogram of the portfolio grid instead.
-  const hasGridMenu = pathname === ROUTES.HOME || pathname === ROUTES.PORTFOLIO;
+  // Greg Finck–style split brand on the portfolio surfaces: Fourfold TL / Pictures BR.
+  const brandSpread = pathname === ROUTES.HOME || pathname === ROUTES.PORTFOLIO;
+  const isGallery = /^\/portfolio\/[^/]+/.test(pathname);
+  const contactCorner: "top" | "bottom" | null =
+    pathname === ROUTES.CONTACT ? null : isGallery ? "top" : "bottom";
   const close = () => setOpenOn(null);
   const chromeTimer = useRef<number | undefined>(undefined);
 
@@ -43,53 +63,109 @@ export default function Navbar() {
     };
   }, [open]);
 
+  useEffect(() => {
+    const root = document.documentElement;
+    if (brandSpread) root.dataset.brand = "spread";
+    else delete root.dataset.brand;
+    return () => {
+      delete root.dataset.brand;
+    };
+  }, [brandSpread]);
+
   return (
     <>
       <header className="pointer-events-none fixed inset-x-0 top-0 z-[60] text-paper mix-blend-difference in-data-[menu]:text-menu-text in-data-[menu]:mix-blend-normal">
-        <Container className="flex max-w-none items-start justify-between px-3 py-6 md:px-5">
-          <div data-intro-logo className="inline-block">
-            <Logo className="pointer-events-auto" />
-          </div>
-          <button
-            type="button"
+        <Container
+          className={cn(
+            "flex max-w-none items-start justify-between",
+            brandSpread ? "px-3 py-4 md:px-5 md:py-5" : "px-3 py-6 md:px-5",
+          )}
+        >
+          {brandSpread ? (
+            <Link
+              href={ROUTES.HOME}
+              aria-label={SITE_NAME}
+              data-intro-logo
+              className="intro-brand intro-brand-tl pointer-events-auto font-brand"
+            >
+              {SITE_SHORT_NAME}
+            </Link>
+          ) : (
+            <div data-intro-logo className="inline-block">
+              <Logo className="pointer-events-auto" />
+            </div>
+          )}
+          <div
             data-intro-from="right"
-            aria-expanded={open}
-            aria-controls={menuId}
-            onClick={() => setOpenOn(open ? null : pathname)}
-            className={cn(
-              SIDE_LABEL,
-              "transition-opacity duration-300 hover:opacity-60 focus-visible:opacity-60",
-            )}
+            className="flex items-center gap-7 pt-1 md:gap-10 md:pt-2"
           >
-            {open ? "Close" : "Menu"}
-          </button>
+            {contactCorner === "top" ? (
+              <Link
+                href={ROUTES.CONTACT}
+                aria-label="Inquire"
+                className={CORNER_LABEL}
+              >
+                <RollingLabel words={["Inquire"]} />
+              </Link>
+            ) : null}
+            <button
+              type="button"
+              aria-expanded={open}
+              aria-controls={menuId}
+              aria-label={open ? "Close menu" : "Menu"}
+              onClick={() => setOpenOn(open ? null : pathname)}
+              className={CORNER_LABEL}
+            >
+              <RollingLabel words={["Menu", "Close"]} active={open ? 1 : 0} />
+            </button>
+          </div>
         </Container>
       </header>
       <Menu id={menuId} open={open} pathname={pathname} onClose={close} />
       <footer className="pointer-events-none fixed inset-x-0 bottom-0 z-50 text-paper mix-blend-difference">
-        <Container className="flex max-w-none items-end justify-between px-3 pt-6 pb-8 md:px-5 md:pb-12">
-          {hasGridMenu ? (
-            <span />
-          ) : (
-            <Link
-              href={ROUTES.PORTFOLIO}
-              aria-label="View the portfolio"
-              data-intro-from="bottom"
-              className="pointer-events-auto pl-2 transition-opacity duration-300 hover:opacity-60 md:pl-3"
-            >
-              <span
-                aria-hidden="true"
-                className={cn("block bg-current", GK_SIZE, GK_MASK)}
-              />
-            </Link>
+        <Container
+          className={cn(
+            "flex max-w-none items-end justify-between",
+            brandSpread
+              ? "px-3 pt-6 pb-4 md:px-5 md:pb-5"
+              : "px-3 pt-6 pb-6 md:px-5 md:pb-8",
           )}
-          <Link
-            href={ROUTES.CONTACT}
-            data-intro-from="right"
-            className={cn(SIDE_LABEL, "tracking-[0.03em]")}
-          >
-            Contact
-          </Link>
+        >
+          {contactCorner === "bottom" ? (
+            <div
+              data-intro-from="bottom"
+              data-corner-inquire
+              className={cn(
+                "group/inquire pointer-events-auto flex items-baseline gap-5",
+                brandSpread && "mb-1 md:mb-2",
+              )}
+            >
+              <Link
+                href={ROUTES.CONTACT}
+                aria-label="Inquire"
+                className={CORNER_LABEL}
+              >
+                <RollingLabel words={["Inquire"]} />
+              </Link>
+              <a
+                href={`mailto:${CONTACT_DETAILS.email}`}
+                className="hidden -translate-x-3 font-brand-sub text-[0.8125rem] leading-none tracking-[0.06em] opacity-0 transition-[opacity,translate] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-focus-within/inquire:translate-x-0 group-focus-within/inquire:opacity-100 group-hover/inquire:translate-x-0 group-hover/inquire:opacity-100 md:inline-block"
+              >
+                &rarr;&ensp;{CONTACT_DETAILS.email}
+              </a>
+            </div>
+          ) : (
+            <span />
+          )}
+          {brandSpread ? (
+            <span
+              aria-hidden="true"
+              data-intro-pictures
+              className="intro-brand intro-brand-br font-brand-sub font-medium tracking-[0.08em] uppercase"
+            >
+              Pictures
+            </span>
+          ) : null}
         </Container>
       </footer>
     </>

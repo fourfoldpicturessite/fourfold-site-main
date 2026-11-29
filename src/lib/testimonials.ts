@@ -8,32 +8,32 @@ export type Testimonial = {
 
 /** The opening line, lit word by word at the top of the page. */
 export const FEATURED_QUOTE =
-  "We didn\u2019t see Gautam all day, yet every photograph feels like he was *standing right beside us.*";
+  "We barely noticed them all day, yet every frame feels like they were *standing right beside us.*";
 
 export const TESTIMONIALS: readonly Testimonial[] = [
   {
-    slug: "sharon-ishan",
+    slug: "navina-priyank",
     quote: "It felt like our day, *only slower,* so we could finally see it.",
-    body: "Our families came from three countries and Gautam somehow made all of them feel at home. When the gallery arrived we sat on the floor and went through it twice, in silence.",
+    body: "Our families came from three countries and the team somehow made all of them feel at home. When the gallery arrived we sat on the floor and went through it twice, in silence.",
   },
   {
-    slug: "sofia-harshil",
-    quote: "He caught the moments *we didn\u2019t know* had happened.",
-    body: "My grandmother fixing my dupatta, Harshil\u2019s brother crying during the pheras. We only found out these moments existed because of the photographs.",
+    slug: "amit-priyanka",
+    quote: "They caught the moments *we didn\u2019t know* had happened.",
+    body: "My grandmother fixing my dupatta, my brother crying during the pheras. We only found out these moments existed because of the photographs and the film.",
   },
   {
-    slug: "shivanee-rajat",
+    slug: "siddhant-kanak",
     quote: "Calm in the middle of *a very loud wedding.*",
-    body: "Five functions, four hundred guests, and not once did we feel directed. He was simply there, quietly, and the pictures feel exactly like the days did.",
+    body: "Five functions, four hundred guests, and not once did we feel directed. They were simply there, quietly, and the pictures feel exactly like the days did.",
   },
   {
-    slug: "inayat-jasdeep",
+    slug: "vinay-prakriti",
     quote: "Our parents still call the album *their favourite thing.*",
-    body: "We booked Gautam for the photographs and gained a friend. The heirloom album sits on my mother\u2019s table and she shows it to every guest who visits.",
+    body: "We booked Fourfold for the photographs and film and gained friends. The heirloom album sits on my mother\u2019s table and she shows it to every guest who visits.",
   },
   {
-    slug: "sarika-zach",
+    slug: "munesh-maliekah",
     quote: "Every frame feels *like a memory,* not a pose.",
-    body: "Zach\u2019s family had never been to an Indian wedding. Gautam\u2019s photographs tell the story of two families meeting for the first time, better than we ever could.",
+    body: "Half of our guests had never been to an Indian wedding. Fourfold\u2019s film and photographs tell the story of two families meeting for the first time, better than we ever could.",
   },
 ];

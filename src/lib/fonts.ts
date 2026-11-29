@@ -1,4 +1,21 @@
+import { Abril_Fatface } from "next/font/google";
 import localFont from "next/font/local";
+
+/** Brand wordmark “Fourfold” — Abril Fatface (original pair). */
+const brand = Abril_Fatface({
+  weight: "400",
+  subsets: ["latin"],
+  variable: "--font-brand",
+  display: "swap",
+});
+
+/** Brand subtitle “Pictures” — Futura Medium (original pair). */
+const brandSub = localFont({
+  src: "../../public/fonts/futura/futura-medium.ttf",
+  variable: "--font-brand-sub",
+  weight: "500",
+  display: "swap",
+});
 
 const title = localFont({
   src: "../../public/fonts/schneidler-initials/schneidler-initials-regular.woff2",
@@ -82,4 +99,6 @@ export const fontVariables = [
   script.variable,
   logo.variable,
   logoSub.variable,
+  brand.variable,
+  brandSub.variable,
 ].join(" ");

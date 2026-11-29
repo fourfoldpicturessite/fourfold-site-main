@@ -5,7 +5,7 @@
 
 export const colors = {
   /** Main site background (light pages, navbar over light sections) */
-  canvas: "#FFFFFF",
+  canvas: "#FAF8F5",
   /** Text, rules and icons on light sections */
   ink: "#0A0A0A",
   /** Dark band background: footer, gallery bands, full-screen menu */
@@ -13,16 +13,16 @@ export const colors = {
   /** Text on dark bands (night) and over hero images */
   paper: "#FFFFFF",
   /** Light alternate section background and image placeholders */
-  mist: "#F2F2F2",
+  mist: "#F0ECE6",
   /** Accent: links, active nav, small highlights only */
   accent: "#6B6B6B",
   /** Muted captions, eyebrows, metadata */
   muted: "#8A8A8A",
-  /** Full-screen menu colours; values come from the active palette in src/lib/palettes.ts */
+  /** Full-screen menu colours; defaults set in globals.css (warm ink and paper) */
   "menu-bg": "var(--menu-bg)",
   "menu-text": "var(--menu-text)",
   "menu-accent": "var(--menu-accent)",
-  /** Footer colours; values come from the active footer palette in src/lib/palettes.ts */
+  /** Footer colours; defaults set in globals.css (paper and ink) */
   "footer-bg": "var(--footer-bg)",
   "footer-text": "var(--footer-text)",
 } as const;
@@ -44,6 +44,15 @@ export const fontFamily = {
   logo: ["var(--font-logo)", "Helvetica Neue", "Arial", "sans-serif"],
   /** Wordmark subtitle: logo only */
   "logo-sub": ["var(--font-logo-sub)", "Helvetica Neue", "Arial", "sans-serif"],
+  /** Brand wordmark “Fourfold” — Abril Fatface. */
+  brand: ["var(--font-brand)", "Georgia", "Times New Roman", "serif"],
+  /** Brand subtitle “Pictures” — Futura Medium. */
+  "brand-sub": [
+    "var(--font-brand-sub)",
+    "Helvetica Neue",
+    "Arial",
+    "sans-serif",
+  ],
 };
 
 export type FontName = keyof typeof fontFamily;

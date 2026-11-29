@@ -36,7 +36,7 @@ function Mark({
           subClassName,
         )}
       >
-        Photography
+        Pictures
       </span>
     </div>
   );

@@ -1,19 +1,17 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 
-/** Counter reaches 100% as the last letter lands; keep in step with the letter roll in globals.css. */
-const MIN_LOAD_MS = 2000;
-/** Counter holds at this value until the page, fonts and first-row images have loaded. */
-const WAITING_CAP = 0.9;
+/** The name holds alone on the paper at least this long on a first visit. */
+const MIN_LOAD_MS = 900;
 /** Hard ceiling so a slow asset can never trap visitors behind the intro. */
-const MAX_LOAD_MS = 8000;
-/** How long the name holds centre while the overlay fades and the photos rise in behind it. */
-const REVEAL_MS = 2000;
-/** Time from the name leaving centre until every entrance animation has settled. */
-const SETTLE_MS = 2300;
-
-const easeInOut = (t: number) => -(Math.cos(Math.PI * t) - 1) / 2;
+const MAX_LOAD_MS = 3500;
+/** How long the overlay holds while photos start rising behind it. */
+const REVEAL_MS = 900;
+/** Time for the brand and chrome to settle after the overlay clears. */
+const SETTLE_MS = 1700;
+/** Later visits in the same session skip the hold and go straight to the reveal. */
+const SEEN_KEY = "ff-intro-seen";
 
 /**
  * Gives each on-screen grid photo a random entrance slot so they rise in a different order every
@@ -39,19 +37,20 @@ function shuffleRiseOrder() {
 }
 
 /**
- * On every page load: letters roll on a blank screen while a 0–100% counter tracks loading,
- * the blank screen fades as photos rise in behind the centred name, then the name glides
- * into its corner.
+ * Opening: the name alone on the paper, held only until the fonts and first photographs are in
+ * (never past a short ceiling), then the overlay lifts as the first covers rise and the name
+ * settles into its corner. A visitor who has already seen it this session gets the reveal alone.
  */
 export default function Intro() {
-  const counterRef = useRef<HTMLSpanElement>(null);
-
   useEffect(() => {
     const root = document.documentElement;
     if (root.dataset.intro === "done") return;
 
-    let loaded = false;
-    let frame = 0;
+    const seen = sessionStorage.getItem(SEEN_KEY) !== null;
+    sessionStorage.setItem(SEEN_KEY, "");
+
+    let loaded = seen;
+    let hold = 0;
     let play = 0;
     let settle = 0;
     const start = performance.now();
@@ -61,36 +60,32 @@ export default function Intro() {
         loaded = true;
       });
     };
-    if (document.readyState === "complete") markLoaded();
-    else window.addEventListener("load", markLoaded, { once: true });
+    if (!seen) {
+      if (document.readyState === "complete") markLoaded();
+      else window.addEventListener("load", markLoaded, { once: true });
+    }
 
-    const tick = (now: number) => {
-      const elapsed = now - start;
-      const timed = easeInOut(Math.min(elapsed / MIN_LOAD_MS, 1));
-      const ready = loaded || elapsed >= MAX_LOAD_MS;
-      const progress = ready ? timed : Math.min(timed, WAITING_CAP);
-
-      if (counterRef.current) {
-        counterRef.current.textContent = `${Math.round(progress * 100)}%`;
-      }
-
-      if (progress >= 1) {
-        shuffleRiseOrder();
-        root.dataset.intro = "reveal";
-        play = window.setTimeout(() => {
-          root.dataset.intro = "play";
-        }, REVEAL_MS);
-        settle = window.setTimeout(() => {
-          root.dataset.intro = "done";
-        }, REVEAL_MS + SETTLE_MS);
-        return;
-      }
-      frame = requestAnimationFrame(tick);
+    const reveal = () => {
+      shuffleRiseOrder();
+      root.dataset.intro = "reveal";
+      play = window.setTimeout(() => {
+        root.dataset.intro = "play";
+      }, REVEAL_MS);
+      settle = window.setTimeout(() => {
+        root.dataset.intro = "done";
+      }, REVEAL_MS + SETTLE_MS);
     };
-    frame = requestAnimationFrame(tick);
+
+    const wait = () => {
+      const elapsed = performance.now() - start;
+      const minimum = seen ? 0 : MIN_LOAD_MS;
+      if ((loaded && elapsed >= minimum) || elapsed >= MAX_LOAD_MS) reveal();
+      else hold = window.setTimeout(wait, 60);
+    };
+    wait();
 
     return () => {
-      cancelAnimationFrame(frame);
+      window.clearTimeout(hold);
       window.clearTimeout(play);
       window.clearTimeout(settle);
       window.removeEventListener("load", markLoaded);
@@ -100,14 +95,7 @@ export default function Intro() {
   return (
     <div
       aria-hidden="true"
-      className="intro-overlay fixed inset-0 z-40 flex items-end justify-center bg-canvas pb-6 text-ink md:pb-8"
-    >
-      <span
-        ref={counterRef}
-        className="font-logo-sub text-2xl leading-none font-normal tracking-[0.06em] tabular-nums md:text-3xl"
-      >
-        0%
-      </span>
-    </div>
+      className="intro-overlay fixed inset-0 z-40 bg-canvas"
+    />
   );
 }

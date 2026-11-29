@@ -4,7 +4,7 @@ import TestimonialsView from "@/components/pages/TestimonialsPage/TestimonialsVi
 export const metadata: Metadata = {
   title: "Testimonials",
   description:
-    "Couples photographed by Gautam Khullar Photography, in their own words.",
+    "Couples filmed and photographed by Fourfold Pictures, in their own words.",
 };
 
 export default function Page() {

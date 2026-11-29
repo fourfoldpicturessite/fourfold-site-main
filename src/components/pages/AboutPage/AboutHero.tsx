@@ -5,10 +5,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { useScrollProgress } from "./useScrollProgress";
 
-/** Landscape photographs only: they fill a desktop screen without heavy cropping. */
+/**
+ * Landscape photographs only: they fill a desktop screen without heavy cropping.
+ * Stand-ins: two portrait covers until the studio picks landscape frames for this hero.
+ */
 const FRAMES: readonly string[] = [
-  "/images/couples-wedding-folder/sharon-ishan/16.jpg",
-  "/images/couples-wedding-folder/sharon-ishan/12.jpg",
+  "/images/covers/jacob-ria.jpg",
+  "/images/covers/kiren-james.jpg",
 ];
 const HOLD_MS = 5000;
 

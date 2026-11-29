@@ -9,11 +9,11 @@ const PHOTO_COUNT = 6;
 const HOLD_MS = 5000;
 
 /**
- * Sized to the row: Forma Micro Bold "GAUTAM KHULLAR" is ~8.34em wide at -0.03em tracking, so the
- * font size is the free width over 8.4. The right padding clears CONTACT.
+ * Sized to the row: Abril Fatface "Fourfold" is ~4.075em wide at 0.01em tracking (measured), so
+ * the font size is the free width over 4.1, edge to edge inside the page gutters.
  */
 const WORDMARK_SIZE =
-  "pr-10 text-[calc((100vw-3.25rem)/8.4)] md:pr-20 md:text-[calc((100vw-6.25rem)/8.4)]";
+  "text-[calc((100vw-1.5rem)/4.1)] md:text-[calc((100vw-2.5rem)/4.1)]";
 
 function pickCovers() {
   const covers = GALLERIES.map((gallery) => gallery.cover);
@@ -73,11 +73,11 @@ export default function FooterWordmark() {
       ref={rootRef}
       aria-hidden="true"
       data-wordmark
-      className="relative isolate mt-10 overflow-hidden md:mt-14"
+      className="relative isolate mt-20 overflow-hidden md:mt-28"
     >
       {/* The outgoing photo stays opaque beneath the incoming one, so the letters never wash out mid-fade. */}
       {/* Inset so a sub-pixel sliver of photo can't peek past the white plate's edge while scaling. */}
-      <div className="absolute inset-0.5 [filter:invert(1)_brightness(0.72)]">
+      <div className="absolute inset-0.5 [filter:brightness(0.62)_contrast(1.08)]">
         {covers.slice(0, loaded + 1).map((src, index) => (
           <Image
             key={src}
@@ -96,10 +96,10 @@ export default function FooterWordmark() {
         data-wordmark-plate
         className={cn(
           WORDMARK_SIZE,
-          "relative overflow-hidden pl-3 font-logo leading-none font-bold tracking-[-0.03em] whitespace-nowrap uppercase md:pl-5",
+          "relative overflow-hidden pl-3 font-brand leading-none font-normal tracking-[0.01em] whitespace-nowrap md:pl-5",
         )}
       >
-        {Array.from(SITE_SHORT_NAME.toUpperCase()).map((letter, index) => (
+        {Array.from(SITE_SHORT_NAME).map((letter, index) => (
           <span
             key={index}
             data-footer-letter

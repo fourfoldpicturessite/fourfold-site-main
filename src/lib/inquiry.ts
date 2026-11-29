@@ -6,7 +6,7 @@ export const INQUIRY_OPTIONS = {
   heardFrom: ["Instagram", "Wedding planner", "Friends & family", "Google"],
 } as const;
 
-/** Form field names, in the order they appear in the email Gautam receives. */
+/** Form field names, in the order they appear in the email the studio receives. */
 export const INQUIRY_FIELDS = [
   ["name", "Name"],
   ["email", "Email"],

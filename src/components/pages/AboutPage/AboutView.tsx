@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useRef } from "react";
 import Reveal from "@/components/common/Reveal";
-import { GALLERIES, galleryHref, ROUTES } from "@/lib/constants";
+import { GALLERIES, galleryHref, ROUTES, SITE_NAME } from "@/lib/constants";
 import { useReveal } from "@/lib/useReveal";
 import { cn } from "@/lib/utils";
 import AboutHero from "./AboutHero";
@@ -12,7 +12,17 @@ import ExpandingImage, { type ReelFrame } from "./ExpandingImage";
 import LitStatement from "./LitStatement";
 import { useScrollProgress } from "./useScrollProgress";
 
-const PORTRAIT = "/images/about/gautam.webp";
+/**
+ * The founder section. Placeholder until the studio's real names, bio and portrait are in:
+ * swap the values here and drop the portrait at `portrait`.
+ */
+const FOUNDER = {
+  firstName: "Founder",
+  lastName: "Name",
+  role: "Founder & director",
+  signature: "Fourfold",
+  portrait: "/images/about/founder.webp",
+};
 
 const LEGEND =
   "font-logo-sub text-[0.6875rem] leading-none tracking-[0.14em] text-ink/45 uppercase md:text-xs";
@@ -33,23 +43,19 @@ const reelFrame = (slug: string, position: string, src?: string): ReelFrame => {
 
 /** The couples that open out full-screen after "Our approach". */
 const REEL = [
-  reelFrame(
-    "sharon-ishan",
-    "50% 45%",
-    "/images/couples-wedding-folder/sharon-ishan/24.jpg",
-  ),
-  reelFrame("sofia-harshil", "50% 20%"),
-  reelFrame("shivanee-rajat", "50% 58%"),
-  reelFrame("inayat-jasdeep", "50% 25%"),
+  reelFrame("navina-priyank", "50% 40%"),
+  reelFrame("amit-priyanka", "50% 35%"),
+  reelFrame("siddhant-kanak", "50% 40%"),
+  reelFrame("vinay-prakriti", "50% 35%"),
 ];
 
 const BIO = [
-  "Gautam came to weddings through people, not cameras. He is most at home in the in-between moments: a father straightening a turban, a sister\u2019s laugh before the pheras, the hush that falls when the music stops.",
-  "His way of working is unhurried. He reads a room before he lifts the camera, earns the trust of your families, and lets the day unfold on its own terms. What you receive feels less like a record of the day and more like a memory of it.",
-  "Based in India and travelling wherever love takes him, he keeps his calendar small, so every couple has his full attention.",
+  "Fourfold came to weddings through people, not cameras. We are most at home in the in-between moments: a father straightening a turban, a sister\u2019s laugh before the pheras, the hush that falls when the music stops.",
+  "Our way of working is unhurried. We read a room before we lift a camera, earn the trust of your families, and let the day unfold on its own terms. The film and the photographs you receive feel less like a record of the day and more like a memory of it.",
+  "Based in India and travelling wherever love takes us, we keep our calendar small, so every couple has our full attention.",
 ];
 
-/** Gautam's portrait: wipes up into view, then drifts gently against the scroll. */
+/** The founder's portrait: wipes up into view, then drifts gently against the scroll. */
 function Portrait() {
   const [ref, visible] = useReveal<HTMLDivElement>(0.2);
   const frameRef = useRef<HTMLDivElement>(null);
@@ -76,8 +82,8 @@ function Portrait() {
       >
         <div ref={imageRef} className="absolute inset-x-0 -inset-y-[6%]">
           <Image
-            src={PORTRAIT}
-            alt="Gautam Khullar"
+            src={FOUNDER.portrait}
+            alt={`${FOUNDER.firstName} ${FOUNDER.lastName}`}
             fill
             sizes="(min-width: 768px) 45vw, 100vw"
             className={cn(
@@ -102,7 +108,7 @@ export default function AboutView() {
         className={cn(GUTTER, "pt-20 pb-12 text-center md:pt-28 md:pb-16")}
       >
         <Reveal>
-          <p className={LEGEND}>Gautam Khullar Photography</p>
+          <p className={LEGEND}>{SITE_NAME}</p>
         </Reveal>
         <LitStatement
           className="mx-auto mt-8 max-w-[22ch] text-[9vw] leading-[1.12] tracking-[-0.01em] text-balance md:mt-10 md:max-w-[26ch] md:text-[4.2vw]"
@@ -110,7 +116,7 @@ export default function AboutView() {
         />
       </section>
 
-      {/* Gautam: portrait held on the left while his story scrolls beside it. */}
+      {/* The founder: portrait held on the left while the story scrolls beside it. */}
       <section
         className={cn(
           GUTTER,
@@ -120,11 +126,11 @@ export default function AboutView() {
         <Portrait />
         <div className="md:py-[12svh]">
           <Reveal>
-            <p className={LEGEND}>Founder &amp; photographer</p>
+            <p className={LEGEND}>{FOUNDER.role}</p>
             <h2 className="mt-5 font-display text-6xl leading-[0.95] md:text-8xl">
-              Gautam
+              {FOUNDER.firstName}
               <br />
-              <span className="italic">Khullar</span>
+              <span className="italic">{FOUNDER.lastName}</span>
             </h2>
           </Reveal>
           <div className="mt-10 space-y-6 md:mt-12">
@@ -138,7 +144,7 @@ export default function AboutView() {
           </div>
           <Reveal className="mt-10">
             <p className="font-script text-5xl text-ink/80 md:text-6xl">
-              Gautam
+              {FOUNDER.signature}
             </p>
           </Reveal>
         </div>

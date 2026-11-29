@@ -1,10 +1,10 @@
 /* ---------------------------------- Site ---------------------------------- */
 
-export const SITE_NAME = "Gautam Khullar Photography";
-export const SITE_SHORT_NAME = "Gautam Khullar";
-export const SITE_TAGLINE = "Wedding Photography";
+export const SITE_NAME = "Fourfold Pictures";
+export const SITE_SHORT_NAME = "Fourfold";
+export const SITE_TAGLINE = "Wedding Films & Photography";
 export const SITE_DESCRIPTION =
-  "Editorial wedding photography — cinematic storytelling, light, and lasting stories.";
+  "Fourfold Pictures — visual storytelling in film and photography, capturing weddings as they truly felt.";
 export const SITE_URL =
   process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 
@@ -52,6 +52,19 @@ export const CONTACT_DETAILS = {
   email: "hello@yourdomain.com",
   phone: "+91 00000 00000",
   city: "India",
+} as const;
+
+/**
+ * A short line beside the footer's INQUIRE, e.g. "Now booking 2027 & 2028". Leave empty to hide it;
+ * only set it when it is true.
+ */
+// Placeholder until the studio confirms its open years; shown in the menu and footer.
+export const BOOKING_NOTE = "Now booking 2027 & 2028";
+
+/** The studio's own clock, shown in the menu for couples writing from abroad. */
+export const STUDIO_CLOCK = {
+  place: CONTACT_DETAILS.city,
+  timeZone: "Asia/Kolkata",
 } as const;
 
 export const WEBSITE_CREDIT = {
@@ -112,6 +125,12 @@ export type Gallery = {
   placeBackground?: string;
   cover: string;
   /**
+   * Height ÷ width of the home-page frame for this couple's cover. Clean photos show whole (2:3 is
+   * 1.5); photos carrying the Fourfold mark at the foot use a shorter frame so the mark is cropped
+   * away from the bottom while the top of the photo stays intact. Defaults to 4:3.
+   */
+  coverRatio?: number;
+  /**
    * 3–4 still covers for the portfolio tile. When omitted, uses `cover` plus portraits from
    * `rotation` or the gallery. Shuffled with any clips on each page load.
    */
@@ -127,197 +146,253 @@ export type Gallery = {
   categories: readonly CategoryId[];
 };
 
-const COVERS = "/images/cover-Portfolio-Images";
-const WEDDINGS = "/images/couples-wedding-folder";
-const CLIPS = "/videoClips";
+const COVERS = "/images/covers";
 
-/** Builds a gallery's image list from filenames in its folder; all 2700×3600 unless listed as landscape. */
-function galleryImages(
-  slug: string,
-  files: readonly string[],
-  landscape: readonly string[] = [],
-): GalleryImage[] {
-  return files.map((file) => {
-    const wide = landscape.includes(file);
-    return {
-      src: `${WEDDINGS}/${slug}/${file}`,
-      width: wide ? 3600 : 2700,
-      height: wide ? 2700 : 3600,
-    };
-  });
-}
-
-/** Portfolio stories. Image filenames carry their size, e.g. "01_2500x3752.jpg". */
+/**
+ * Portfolio stories, in the studio's chosen order: the first eight open the home page one at a
+ * time, the rest follow in the grid. Covers are 2000px-wide web copies (2:3). Venue, city and
+ * gallery photographs are still to come for each couple; an empty city hides its caption.
+ */
 export const GALLERIES: readonly Gallery[] = [
   {
-    slug: "sharon-ishan",
-    title: "Sharon & Ishan",
+    slug: "navina-priyank",
+    title: "Navina & Priyank",
     subtitle: "The Wedding of",
-    venue: "Venue Name",
-    city: "Jaipur",
-    placeBackground: `${WEDDINGS}/sharon-ishan/12.jpg`,
-    cover: `${COVERS}/sharonIshan.jpg`,
-    // Four strongest stills for the portfolio tile; full gallery keeps the rest.
-    covers: [
-      `${WEDDINGS}/sharon-ishan/24.jpg`,
-      `${WEDDINGS}/sharon-ishan/20.jpg`,
-      `${WEDDINGS}/sharon-ishan/3.jpg`,
-      `${WEDDINGS}/sharon-ishan/14.jpg`,
-    ],
-    images: galleryImages(
-      "sharon-ishan",
-      [
-        "2.jpg",
-        "2SH.jpg",
-        "3.jpg",
-        "3SH.jpg",
-        "4SH.jpg",
-        "6.jpg",
-        "6SH.jpg",
-        "8SH.jpg",
-        "9SH.jpg",
-        "10.jpg",
-        "11.jpg",
-        "12.jpg",
-        "13.jpg",
-        "14.jpg",
-        "16.jpg",
-        "17.jpg",
-        "18.jpg",
-        "19.jpg",
-        "20.jpg",
-        "20SH.jpg",
-        "21.jpg",
-        "22.jpg",
-        "22SH.jpg",
-        "23.jpg",
-        "23SH.jpg",
-        "24.jpg",
-        "24SH.jpg",
-        "25SH.jpg",
-        "26SH.jpg",
-        "28SH.jpg",
-        "29SH.jpg",
-        "1118SH.jpg",
-        "2111SH.jpg",
-      ],
-      ["12.jpg", "16.jpg"],
-    ),
-    categories: ["weddings", "couples"],
-  },
-  {
-    slug: "sofia-harshil",
-    title: "Sofia & Harshil",
-    subtitle: "The Wedding of",
-    venue: "Venue Name",
-    city: "Lake Como",
-    cover: `${COVERS}/SofiaHarshil.jpg`,
-    // Only one still cover until the gallery folder is filled; both clips are in the shuffle.
-    covers: [`${COVERS}/SofiaHarshil.jpg`],
-    clips: [`${CLIPS}/SofiyaHarshil.mp4`, `${CLIPS}/SofiyaHarshil2.mp4`],
+    venue: "",
+    city: "Udaipur", // placeholder: real city to come,
+    cover: `${COVERS}/navina-priyank.jpg`,
+    coverRatio: 1.334, // studio mark cropped off the foot
     images: [],
     categories: ["weddings", "couples"],
   },
   {
-    slug: "sharanya-vinay",
-    title: "Sharanya & Vinay",
+    slug: "amit-priyanka",
+    title: "Amit & Priyanka",
     subtitle: "The Wedding of",
-    venue: "Venue Name",
-    city: "Udaipur",
-    cover: `${COVERS}/sharanyavinay.jpg`,
-    covers: [`${COVERS}/sharanyavinay.jpg`],
+    venue: "",
+    city: "Jaipur", // placeholder: real city to come,
+    cover: `${COVERS}/amit-priyanka.jpg`,
+    coverRatio: 1.334, // studio mark cropped off the foot
     images: [],
     categories: ["weddings", "couples"],
   },
   {
-    slug: "nabeiha-zuber",
-    title: "Nabeiha & Zuber",
+    slug: "siddhant-kanak",
+    title: "Siddhant & Kanak",
     subtitle: "The Wedding of",
-    venue: "Venue Name",
-    city: "Jodhpur",
-    cover: `${COVERS}/nabeihazuberwedding.jpg`,
-    covers: [`${COVERS}/nabeihazuberwedding.jpg`],
-    clips: [`${CLIPS}/nahibaZuber.mp4`, `${CLIPS}/nahibaZuber2.mp4`],
+    venue: "",
+    city: "Goa", // placeholder: real city to come,
+    cover: `${COVERS}/siddhant-kanak.jpg`,
+    coverRatio: 1.334, // studio mark cropped off the foot
     images: [],
     categories: ["weddings", "couples"],
   },
   {
-    slug: "shivanee-rajat",
-    title: "Shivanee & Rajat",
+    slug: "vinay-prakriti",
+    title: "Vinay & Prakriti",
     subtitle: "The Wedding of",
-    venue: "Venue Name",
-    city: "Goa",
-    cover: `${COVERS}/shivaneerajat.jpg`,
+    venue: "",
+    city: "Jodhpur", // placeholder: real city to come,
+    cover: `${COVERS}/vinay-prakriti.jpg`,
+    coverRatio: 1.499,
     images: [],
     categories: ["weddings", "couples"],
   },
   {
-    slug: "inayat-jasdeep",
-    title: "Inayat & Jasdeep",
+    slug: "munesh-maliekah",
+    title: "Munesh & Maliekah",
     subtitle: "The Wedding of",
-    venue: "Venue Name",
-    city: "New Delhi",
-    cover: `${COVERS}/inayatjasdeep.jpg`,
+    venue: "",
+    city: "New Delhi", // placeholder: real city to come,
+    cover: `${COVERS}/munesh-maliekah.jpg`,
+    coverRatio: 1.573,
     images: [],
     categories: ["weddings", "couples"],
   },
   {
-    slug: "sanjana-shrey",
-    title: "Sanjana & Shrey",
+    slug: "jacob-ria",
+    title: "Jacob & Ria",
     subtitle: "The Wedding of",
-    venue: "Venue Name",
-    city: "Mussoorie",
-    cover: `${COVERS}/sanjana-shrey.jpg`,
+    venue: "",
+    city: "Mumbai", // placeholder: real city to come,
+    cover: `${COVERS}/jacob-ria.jpg`,
+    coverRatio: 1.334, // studio mark cropped off the foot
     images: [],
     categories: ["weddings", "couples"],
   },
   {
-    slug: "sarika-zach",
-    title: "Sarika & Zach",
+    slug: "kiren-james",
+    title: "Kiren & James",
     subtitle: "The Wedding of",
-    venue: "Venue Name",
-    city: "Tuscany",
-    cover: `${COVERS}/sarika-zach.jpg`,
+    venue: "",
+    city: "Mussoorie", // placeholder: real city to come,
+    cover: `${COVERS}/kiren-james.jpg`,
+    coverRatio: 1.186, // studio mark cropped off the foot
     images: [],
     categories: ["weddings", "couples"],
   },
   {
-    slug: "hunar-noor",
-    title: "Hunar & Noor",
+    slug: "eshaan-aishwarya",
+    title: "Eshaan & Aishwarya",
     subtitle: "The Wedding of",
-    venue: "Venue Name",
-    city: "Jaipur",
-    cover: `${COVERS}/hunar-noor.jpg`,
-    images: [],
-    categories: ["couples"],
-  },
-  {
-    slug: "saachi-jay",
-    title: "Saachi & Jay",
-    subtitle: "The Wedding of",
-    venue: "Venue Name",
-    city: "London",
-    cover: `${COVERS}/saachi-jay.jpg`,
-    images: [],
-    categories: ["couples", "black-white"],
-  },
-  {
-    slug: "nikita-abhinav",
-    title: "Nikita & Abhinav",
-    subtitle: "The Wedding of",
-    venue: "Venue Name",
-    city: "Udaipur",
-    cover: `${COVERS}/nikita-abhinav.jpg`,
+    venue: "",
+    city: "Jaisalmer", // placeholder: real city to come,
+    cover: `${COVERS}/eshaan-aishwarya.jpg`,
+    coverRatio: 1.334, // studio mark cropped off the foot
     images: [],
     categories: ["weddings", "couples"],
   },
   {
-    slug: "annushka-karan",
-    title: "Annushka & Karan",
+    slug: "tanisa-prakhar",
+    title: "Tanisa & Prakhar",
     subtitle: "The Wedding of",
-    venue: "Venue Name",
-    city: "Bali",
-    cover: `${COVERS}/annushka-karan.jpg`,
+    venue: "",
+    city: "Kerala", // placeholder: real city to come,
+    cover: `${COVERS}/tanisa-prakhar.jpg`,
+    coverRatio: 1.334, // studio mark cropped off the foot
+    images: [],
+    categories: ["weddings", "couples"],
+  },
+  {
+    slug: "akash-oriane",
+    title: "Akash & Oriane",
+    subtitle: "The Wedding of",
+    venue: "",
+    city: "Lake Como", // placeholder: real city to come,
+    cover: `${COVERS}/akash-oriane.jpg`,
+    coverRatio: 1.399,
+    images: [],
+    categories: ["weddings", "couples"],
+  },
+  {
+    slug: "suresh-vimmi",
+    title: "Suresh & Vimmi",
+    subtitle: "The Wedding of",
+    venue: "",
+    city: "Udaipur", // placeholder: real city to come,
+    cover: `${COVERS}/suresh-vimmi.jpg`,
+    coverRatio: 1.334, // studio mark cropped off the foot
+    images: [],
+    categories: ["weddings", "couples"],
+  },
+  {
+    slug: "aryaman-prerna",
+    title: "Aryaman & Prerna",
+    subtitle: "The Wedding of",
+    venue: "",
+    city: "Rishikesh", // placeholder: real city to come,
+    cover: `${COVERS}/aryaman-prerna.jpg`,
+    coverRatio: 1.334, // studio mark cropped off the foot
+    images: [],
+    categories: ["weddings", "couples"],
+  },
+  {
+    slug: "shlok-hashita",
+    title: "Shlok & Hashita",
+    subtitle: "The Wedding of",
+    venue: "",
+    city: "Udaipur", // placeholder: real city to come,
+    cover: `${COVERS}/shlok-hashita.jpg`,
+    coverRatio: 1.334, // studio mark cropped off the foot
+    images: [],
+    categories: ["weddings", "couples"],
+  },
+  {
+    slug: "aadar-alekha",
+    title: "Aadar & Alekha",
+    subtitle: "The Wedding of",
+    venue: "",
+    city: "Jaipur", // placeholder: real city to come,
+    cover: `${COVERS}/aadar-alekha.jpg`,
+    coverRatio: 1.334, // studio mark cropped off the foot
+    images: [],
+    categories: ["weddings", "couples"],
+  },
+  {
+    slug: "shane-aaliyah",
+    title: "Shane & Aaliyah",
+    subtitle: "The Wedding of",
+    venue: "",
+    city: "Goa", // placeholder: real city to come,
+    cover: `${COVERS}/shane-aaliyah.jpg`,
+    coverRatio: 1.499,
+    images: [],
+    categories: ["weddings", "couples"],
+  },
+  {
+    slug: "anique-shamil",
+    title: "Anique & Shamil",
+    subtitle: "The Wedding of",
+    venue: "",
+    city: "Jodhpur", // placeholder: real city to come,
+    cover: `${COVERS}/anique-shamil.jpg`,
+    coverRatio: 1.5,
+    images: [],
+    categories: ["weddings", "couples"],
+  },
+  {
+    slug: "karnika-nikhil",
+    title: "Karnika & Nikhil",
+    subtitle: "The Wedding of",
+    venue: "",
+    city: "New Delhi", // placeholder: real city to come,
+    cover: `${COVERS}/karnika-nikhil.jpg`,
+    coverRatio: 1.334, // studio mark cropped off the foot
+    images: [],
+    categories: ["weddings", "couples"],
+  },
+  {
+    slug: "anish-anjana",
+    title: "Anish & Anjana",
+    subtitle: "The Wedding of",
+    venue: "",
+    city: "Mumbai", // placeholder: real city to come,
+    cover: `${COVERS}/anish-anjana.jpg`,
+    coverRatio: 1.334, // studio mark cropped off the foot
+    images: [],
+    categories: ["weddings", "couples"],
+  },
+  {
+    slug: "rohit-roop",
+    title: "Rohit & Roop",
+    subtitle: "The Wedding of",
+    venue: "",
+    city: "Mussoorie", // placeholder: real city to come,
+    cover: `${COVERS}/rohit-roop.jpg`,
+    coverRatio: 1.335, // studio mark cropped off the foot
+    images: [],
+    categories: ["weddings", "couples"],
+  },
+  {
+    slug: "sakshi-raghav",
+    title: "Sakshi & Raghav",
+    subtitle: "The Wedding of",
+    venue: "",
+    city: "Jaisalmer", // placeholder: real city to come,
+    cover: `${COVERS}/sakshi-raghav.jpg`,
+    coverRatio: 1.499,
+    images: [],
+    categories: ["weddings", "couples"],
+  },
+  {
+    slug: "hans-simran",
+    title: "Hans & Simran",
+    subtitle: "The Wedding of",
+    venue: "",
+    city: "Kerala", // placeholder: real city to come,
+    cover: `${COVERS}/hans-simran.jpg`,
+    coverRatio: 1.334, // studio mark cropped off the foot
+    images: [],
+    categories: ["weddings", "couples"],
+  },
+  {
+    slug: "vanila-parth",
+    title: "Vanila & Parth",
+    subtitle: "The Wedding of",
+    venue: "",
+    city: "Lake Como", // placeholder: real city to come,
+    cover: `${COVERS}/vanila-parth.jpg`,
+    coverRatio: 1.334, // studio mark cropped off the foot
     images: [],
     categories: ["weddings", "couples"],
   },

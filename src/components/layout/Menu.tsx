@@ -1,68 +1,119 @@
 "use client";
 
 import Link from "next/link";
-import RollingWord from "@/components/common/RollingWord";
+import { useEffect, useState } from "react";
 import {
+  BOOKING_NOTE,
+  CONTACT_DETAILS,
+  GALLERIES,
   LEGAL_LINKS,
   MENU_LINKS,
   ROUTES,
-  SITE_NAME,
   SOCIAL_LINKS,
+  STUDIO_CLOCK,
 } from "@/lib/constants";
 import { cn } from "@/lib/utils";
-import PalettePicker from "./PalettePicker";
 
-/** Panel unveils top-down; its contents rise in once it is mostly drawn. */
-const PANEL_OPEN_MS = 900;
-export const PANEL_CLOSE_MS = 700;
-const ITEM_DELAY_MS = 380;
-const ITEM_STAGGER_MS = 90;
+/**
+ * Four vertical folds swing open one after another, hinged on alternating edges like a concertina,
+ * then the words arrive. Closing, the page you were on lingers a moment and the folds swing shut in
+ * reverse. The folds are see-through mid-swing over a softly blurred page, and their opacity moves
+ * in step with the swing, so nothing jumps as the last fold lands.
+ */
+const FOLD_MS = 1000;
+const FOLD_STAGGER_MS = 85;
+const FOLDS = 4;
+/** A long, soft landing on open; an even in-out on close. */
+const OPEN_EASE = "cubic-bezier(0.16, 1, 0.3, 1)";
+const CLOSE_EASE = "cubic-bezier(0.7, 0, 0.3, 1)";
+/** On close, the page you were on lingers this long before the folds start swinging shut. */
+const LINGER_MS = 240;
+/** Everything has finished closing by now; the header keeps its menu colours until then. */
+export const PANEL_CLOSE_MS =
+  LINGER_MS + (FOLDS - 1) * FOLD_STAGGER_MS + FOLD_MS;
+/** Folds are see-through mid-swing (frosted over the blurred page) and settle solid, so no seams show. */
+const FOLD_OPACITY_CLOSED = 0.3;
+const FOLD_OPACITY_OPEN = 1;
+/** The page behind blurs as the menu opens and clears as it closes. */
+const BLUR_MS = 600;
+const WORDS_DELAY_MS = 420;
+const WORDS_STAGGER_MS = 55;
 
-/** Shared by CONTACT and the page links; phones are capped by TESTIMONIALS fitting the width. */
-const BIG_TEXT =
-  "font-logo text-[13vw] leading-[0.86] font-bold tracking-[-0.03em] uppercase md:text-[8.5vw] lg:text-[8vw]";
+const DETAIL = "font-display text-lg leading-snug md:text-xl";
+const LABEL =
+  "font-brand-sub text-[0.625rem] leading-none font-medium tracking-[0.22em] text-menu-text/55 uppercase md:text-[0.6875rem]";
 
-/** While any link is hovered, the others fade back and the hovered one turns the accent colour. */
-const HOVER_FOCUS =
-  "group-has-[[data-menu-link]:hover]/menu:text-menu-text/30 hover:text-menu-accent!";
-function riseClass(open: boolean) {
-  return cn(
-    "block transition-[translate,opacity] ease-[cubic-bezier(0.16,1,0.3,1)]",
-    open
-      ? "translate-y-0 opacity-100 duration-[1100ms]"
-      : "translate-y-[110%] opacity-0 duration-300",
-  );
-}
+/** Every page in the menu, in reading order, ending on the way in, each with a short line. */
+const PAGES = [
+  { ...MENU_LINKS[0], note: `${GALLERIES.length} weddings, one at a time` },
+  { label: "Index", href: ROUTES.PORTFOLIO, note: "Every couple, by name" },
+  { ...MENU_LINKS[1], note: "The people behind the lens" },
+  { ...MENU_LINKS[2], note: "In our couples\u2019 words" },
+  { label: "FAQ", href: ROUTES.FAQ, note: "Before you write" },
+  { label: "Inquire", href: ROUTES.CONTACT, note: "Begin with hello" },
+] as const;
 
-function riseDelay(open: boolean, order: number) {
-  return {
-    transitionDelay: open
-      ? `${ITEM_DELAY_MS + order * ITEM_STAGGER_MS}ms`
-      : "0ms",
-  };
-}
+/**
+ * One of the four folds: a quarter of the screen in the menu's ink, hinged on alternating edges.
+ * Closed, it stands edge-on (90°, unseen) and nearly clear; open, it lies flat and solid. Deep perspective keeps the swing from
+ * looking stretched, and the folds overlap by a pixel so no seam shows.
+ */
+function Fold({ index, open }: { index: number; open: boolean }) {
+  const hingeLeft = index % 2 === 0;
 
-/** Masks its content so it rises into view when the menu opens. */
-function Rise({
-  open,
-  order,
-  className,
-  children,
-}: {
-  open: boolean;
-  order: number;
-  className?: string;
-  children: React.ReactNode;
-}) {
   return (
-    <div className={cn("overflow-hidden", className)}>
-      <div className={riseClass(open)} style={riseDelay(open, order)}>
-        {children}
-      </div>
+    <div className="relative h-full w-[calc(100%+1px)] [perspective:2600px]">
+      <div
+        className={cn(
+          "absolute inset-0 bg-menu-bg transition-[transform,opacity] will-change-transform [backface-visibility:hidden] motion-reduce:transition-none",
+          hingeLeft ? "origin-left" : "origin-right",
+        )}
+        style={{
+          transform: open
+            ? "rotateY(0deg)"
+            : `rotateY(${hingeLeft ? -90 : 90}deg)`,
+          // Fades in step with the swing (same timing), so the glass thickens as the fold lands.
+          opacity: open ? FOLD_OPACITY_OPEN : FOLD_OPACITY_CLOSED,
+          transitionDuration: `${FOLD_MS}ms`,
+          transitionTimingFunction: open ? OPEN_EASE : CLOSE_EASE,
+          transitionDelay: `${
+            open
+              ? index * FOLD_STAGGER_MS
+              : LINGER_MS + (FOLDS - 1 - index) * FOLD_STAGGER_MS
+          }ms`,
+        }}
+      />
     </div>
   );
 }
 
+/** The studio's local time, e.g. "6:42 PM", ticking while the page is open. */
+function StudioClock() {
+  const [time, setTime] = useState<string | null>(null);
+
+  useEffect(() => {
+    const format = new Intl.DateTimeFormat("en-US", {
+      hour: "numeric",
+      minute: "2-digit",
+      timeZone: STUDIO_CLOCK.timeZone,
+    });
+    const tick = () => setTime(format.format(new Date()));
+    const first = window.setTimeout(tick, 0);
+    const timer = window.setInterval(tick, 15000);
+    return () => {
+      window.clearTimeout(first);
+      window.clearInterval(timer);
+    };
+  }, []);
+
+  return <span className="tabular-nums">{time ?? "\u00a0"}</span>;
+}
+
+/**
+ * The menu as the studio's name: four folds of ink swing open across the screen, then the pages
+ * arrive in the italic serif. Fourfold sits top-left (the page's own
+ * wordmark) and PICTURES in the bottom-right corner, so the full name frames the menu.
+ */
 export default function Menu({
   id,
   open,
@@ -75,9 +126,32 @@ export default function Menu({
   onClose: () => void;
 }) {
   const tabIndex = open ? 0 : -1;
-  // The page you're on is left out; /portfolio is the same grid as home.
-  const currentPage = pathname === ROUTES.PORTFOLIO ? ROUTES.HOME : pathname;
-  const otherPages = MENU_LINKS.filter((link) => link.href !== currentPage);
+  const currentIndex = Math.max(
+    0,
+    PAGES.findIndex((page) => page.href === pathname),
+  );
+  // The page last hovered (or the one you're on) is the one that lingers as the menu closes.
+  const [lingering, setLingering] = useState(currentIndex);
+
+  const wordStyle = (order: number, lingers = false) => ({
+    transitionDelay: open
+      ? `${WORDS_DELAY_MS + order * WORDS_STAGGER_MS}ms`
+      : lingers
+        ? `${LINGER_MS}ms`
+        : "0ms",
+    transitionDuration: !open && lingers ? "700ms" : undefined,
+  });
+
+  /** Clicking anywhere that isn't a link or control closes the menu. */
+  const onBackdropClick = (event: React.MouseEvent) => {
+    if (!(event.target as HTMLElement).closest("a, button")) onClose();
+  };
+  const wordClass = cn(
+    "transition-[opacity,translate,filter] ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none",
+    open
+      ? "translate-y-0 opacity-100 blur-0 duration-[1100ms]"
+      : "translate-y-6 opacity-0 blur-sm duration-300",
+  );
 
   return (
     <div
@@ -88,133 +162,165 @@ export default function Menu({
       aria-hidden={!open}
       inert={!open}
       className={cn(
-        "fixed inset-0 z-[55] bg-menu-bg text-menu-text transition-[clip-path] ease-[cubic-bezier(0.76,0,0.24,1)] motion-reduce:transition-none",
+        "fixed inset-0 z-[55] text-menu-text",
         open
-          ? "[clip-path:inset(0_0_0_0)]"
-          : "pointer-events-none [clip-path:inset(0_0_100%_0)]",
+          ? "visible"
+          : "pointer-events-none invisible transition-[visibility]",
       )}
-      style={{
-        transitionDuration: `${open ? PANEL_OPEN_MS : PANEL_CLOSE_MS}ms`,
-      }}
+      style={{ transitionDelay: open ? "0ms" : `${PANEL_CLOSE_MS}ms` }}
+      onClick={onBackdropClick}
     >
-      <div className="group/menu flex h-full flex-col justify-between px-3 pt-36 pb-3 md:px-5 md:pt-44 md:pr-24 md:pb-8">
-        <div className="self-end text-right">
-          <Rise open={open} order={0} className="-my-[0.04em] py-[0.04em]">
-            <Link
-              href={ROUTES.CONTACT}
-              tabIndex={tabIndex}
-              onClick={onClose}
-              aria-label="Contact"
-              data-menu-link
-              className={cn(
-                "group block transition-colors duration-500",
-                BIG_TEXT,
-                HOVER_FOCUS,
-              )}
-            >
-              <RollingWord text="Contact" />
-            </Link>
-          </Rise>
-          <Rise open={open} order={1} className="mt-4 md:mt-6">
-            <ul className="flex justify-end gap-6 font-logo text-base leading-none font-bold tracking-[-0.01em] uppercase md:text-xl lg:text-2xl">
-              {SOCIAL_LINKS.map((social) => (
-                <li key={social.name}>
-                  <a
-                    href={social.href}
-                    target="_blank"
-                    rel="noreferrer"
-                    tabIndex={tabIndex}
-                    data-menu-link
-                    className={cn(
-                      "transition-colors duration-500",
-                      HOVER_FOCUS,
-                    )}
-                  >
-                    {social.name}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </Rise>
-          <Rise open={open} order={2} className="mt-8 md:mt-12">
-            <Link
-              href={ROUTES.FAQ}
-              tabIndex={tabIndex}
-              onClick={onClose}
-              aria-current={pathname === ROUTES.FAQ ? "page" : undefined}
-              aria-label="FAQ"
-              data-menu-link
-              className={cn(
-                "group block font-logo text-4xl leading-none font-bold tracking-[-0.02em] uppercase transition-colors duration-500 md:text-5xl lg:text-6xl",
-                HOVER_FOCUS,
-              )}
-            >
-              <RollingWord text="FAQ" />
-            </Link>
-          </Rise>
-        </div>
+      {/* Frosted glass: the page behind softens as the menu opens. */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 bg-menu-bg/10 backdrop-blur-xl transition-opacity ease-[cubic-bezier(0.33,1,0.68,1)] motion-reduce:transition-none"
+        style={{
+          opacity: open ? 1 : 0,
+          transitionDuration: `${BLUR_MS}ms`,
+          transitionDelay: open ? "0ms" : `${PANEL_CLOSE_MS - BLUR_MS}ms`,
+        }}
+      />
 
-        <div>
-          <nav aria-label="Main">
-            <ul className="flex flex-col gap-3 md:gap-0">
-              {otherPages.map((link, index) => {
-                return (
-                  <li
-                    key={link.href}
-                    className="-my-[0.04em] overflow-hidden py-[0.04em]"
-                  >
-                    <Link
-                      href={link.href}
-                      tabIndex={tabIndex}
-                      onClick={onClose}
-                      aria-label={link.label}
-                      style={riseDelay(open, index + 1)}
-                      data-menu-link
-                      className={cn(
-                        riseClass(open),
-                        BIG_TEXT,
-                        HOVER_FOCUS,
-                        "group transition-[translate,opacity,color]",
-                      )}
-                    >
-                      <RollingWord text={link.label} />
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </nav>
+      {/* The four folds. */}
+      <div className="absolute inset-0 grid grid-cols-4">
+        {Array.from({ length: FOLDS }, (_, index) => (
+          <Fold key={index} index={index} open={open} />
+        ))}
+      </div>
 
-          <Rise
-            open={open}
-            order={otherPages.length + 1}
-            className="mt-16 md:mt-10"
-          >
-            <ul className="flex justify-between font-logo-sub text-[0.5625rem] leading-none tracking-[0.1em] text-menu-text/35 uppercase md:justify-start md:gap-x-6 md:text-[0.8125rem] md:tracking-[0.12em]">
-              {LEGAL_LINKS.map((link) => (
-                <li key={link.href}>
+      <div className="relative flex h-full flex-col justify-between px-4 pt-28 pb-5 md:px-[6vw] md:pt-36 md:pb-8">
+        <nav aria-label="Main">
+          <ul className="group/menu flex flex-col gap-1 md:gap-0">
+            {PAGES.map((link, index) => {
+              const current = index === currentIndex && link.href === pathname;
+              return (
+                <li
+                  key={link.href}
+                  className={wordClass}
+                  style={wordStyle(index, index === lingering)}
+                >
                   <Link
                     href={link.href}
                     tabIndex={tabIndex}
                     onClick={onClose}
-                    className="transition-colors hover:text-menu-accent"
+                    onPointerEnter={() => setLingering(index)}
+                    onFocus={() => setLingering(index)}
+                    aria-current={current ? "page" : undefined}
+                    className="group inline-flex items-baseline gap-4 transition-[opacity] duration-500 group-has-[a:hover]/menu:opacity-35 hover:opacity-100! md:gap-7"
                   >
-                    {link.label}
+                    {/* Sits on the word's own baseline. */}
+                    <span className="w-6 shrink-0 self-baseline font-brand-sub text-[0.625rem] leading-none font-medium tracking-[0.18em] text-menu-text/55 not-italic tabular-nums md:w-8 md:text-xs">
+                      {String(index + 1).padStart(2, "0")}
+                    </span>
+                    {/* Generous line height and side room, so italic swashes and descenders are never clipped. */}
+                    <span className="relative inline-block px-[0.06em] pb-[0.08em] font-display text-[12vw] leading-[1.12] tracking-[-0.01em] italic transition-[translate] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-[0.18em] group-focus-visible:translate-x-[0.18em] md:text-[min(5.6vw,8svh)]">
+                      {link.label}
+                      {/* A hairline that draws in under the word, left to right. */}
+                      <span
+                        aria-hidden="true"
+                        className="absolute right-[0.06em] bottom-[0.14em] left-[0.06em] h-px origin-left scale-x-0 bg-current transition-transform duration-700 ease-[cubic-bezier(0.65,0,0.35,1)] group-hover:scale-x-100 group-focus-visible:scale-x-100"
+                      />
+                    </span>
+                    {/* Beside the word: where you are, or, on hover, what the page holds. */}
+                    <span className="relative hidden self-center md:block">
+                      {current ? (
+                        <span className="block font-brand-sub text-[0.625rem] tracking-[0.2em] text-menu-text/60 uppercase not-italic transition-opacity duration-300 group-hover:opacity-0">
+                          You are here
+                        </span>
+                      ) : null}
+                      <span className="absolute top-0 left-0 block -translate-x-2 font-brand-sub text-[0.625rem] tracking-[0.2em] whitespace-nowrap text-menu-text/70 uppercase not-italic opacity-0 transition-[opacity,translate] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100">
+                        {link.note}
+                      </span>
+                    </span>
+                    {current ? (
+                      <span className="self-center font-brand-sub text-[0.5625rem] tracking-[0.2em] text-menu-text/60 uppercase not-italic md:hidden">
+                        You are here
+                      </span>
+                    ) : null}
                   </Link>
                 </li>
-              ))}
-              <li>
-                &copy; {new Date().getFullYear()}
-                <span className="hidden md:inline"> {SITE_NAME}</span>
+              );
+            })}
+          </ul>
+        </nav>
+
+        {/* Studio details: three labelled columns with room to breathe, legal links on a quiet line below. */}
+        <div
+          className={cn(wordClass, "pb-[16vw] md:pr-[42vw] md:pb-1")}
+          style={wordStyle(PAGES.length + 1)}
+        >
+          <div className="grid grid-cols-2 gap-x-10 gap-y-8 md:flex md:flex-wrap md:gap-x-[4.5vw]">
+            <div className="col-span-2 md:col-span-1">
+              <p className={LABEL}>Write to us</p>
+              <a
+                href={`mailto:${CONTACT_DETAILS.email}`}
+                tabIndex={tabIndex}
+                className={cn(DETAIL, "mt-3 block italic hover:opacity-70")}
+              >
+                {CONTACT_DETAILS.email}
+              </a>
+              {BOOKING_NOTE ? (
+                <p className={cn(LABEL, "mt-3 text-menu-accent")}>
+                  {BOOKING_NOTE}
+                </p>
+              ) : null}
+            </div>
+            <div>
+              <p className={LABEL}>Follow</p>
+              <ul className="mt-3 space-y-1">
+                {SOCIAL_LINKS.map((social) => (
+                  <li key={social.name}>
+                    <a
+                      href={social.href}
+                      target="_blank"
+                      rel="noreferrer"
+                      tabIndex={tabIndex}
+                      className={cn(DETAIL, "hover:opacity-70")}
+                    >
+                      {social.name}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div>
+              <p className={LABEL}>Studio</p>
+              <p className={cn(DETAIL, "mt-3")}>{STUDIO_CLOCK.place}</p>
+              <p className={cn(DETAIL, "mt-1 text-menu-text/60")}>
+                <StudioClock />
+              </p>
+            </div>
+          </div>
+          <ul className="mt-8 flex flex-wrap gap-x-8 gap-y-2 md:mt-10">
+            {LEGAL_LINKS.map((link) => (
+              <li key={link.href}>
+                <Link
+                  href={link.href}
+                  tabIndex={tabIndex}
+                  onClick={onClose}
+                  className={cn(
+                    LABEL,
+                    "text-menu-text/40 hover:text-menu-text",
+                  )}
+                >
+                  {link.label}
+                </Link>
               </li>
-            </ul>
-          </Rise>
+            ))}
+          </ul>
         </div>
       </div>
-
-      <div className="absolute top-24 left-3 md:top-auto md:right-5 md:bottom-8 md:left-auto">
-        <PalettePicker tabIndex={tabIndex} />
-      </div>
+      {/* The second half of the name, set in the same corner as on the home page, flush right. */}
+      <p
+        aria-hidden="true"
+        className={cn(
+          wordClass,
+          "absolute right-3 bottom-4 -mr-[0.08em] font-brand-sub [font-size:clamp(2.75rem,min(11vw,18vh),7rem)] leading-[0.82] font-medium tracking-[0.08em] uppercase md:right-5 md:bottom-5",
+        )}
+        style={wordStyle(PAGES.length + 2)}
+      >
+        Pictures
+      </p>
     </div>
   );
 }

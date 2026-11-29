@@ -141,7 +141,7 @@ export function buildInquiryEmailHtml(
                 ${escapeHtml(SITE_SHORT_NAME)}
               </p>
               <p style="margin:6px 0 0;font-family:${FONT.logoSub};font-size:10px;line-height:1;font-weight:400;letter-spacing:0.15em;text-transform:uppercase;color:${INK}">
-                Photography
+                Pictures
               </p>
             </td>
           </tr>

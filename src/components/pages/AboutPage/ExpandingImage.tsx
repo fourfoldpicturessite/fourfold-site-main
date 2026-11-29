@@ -116,7 +116,7 @@ export default function ExpandingImage({
         ))}
 
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-48 bg-linear-to-t from-black/45 to-transparent" />
-        {/* Left padding keeps the captions clear of the GK monogram in the corner. */}
+        {/* Left padding keeps the captions clear of the INQUIRE label in the corner. */}
         <div className="absolute inset-x-3 bottom-7 flex items-end justify-between gap-6 pr-9 pl-20 text-white md:inset-x-[5vw] md:bottom-10 md:pr-20 md:pl-28 lg:pl-32">
           <div className="relative">
             {frames.map((frame, index) => (

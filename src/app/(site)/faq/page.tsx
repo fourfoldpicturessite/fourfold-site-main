@@ -4,7 +4,7 @@ import FaqView from "@/components/pages/FaqPage/FaqView";
 export const metadata: Metadata = {
   title: "FAQ",
   description:
-    "Booking, travel, coverage, delivery and albums: the questions couples ask Gautam Khullar Photography most.",
+    "Booking, travel, coverage, delivery and albums: the questions couples ask Fourfold Pictures most.",
 };
 
 export default function Page() {

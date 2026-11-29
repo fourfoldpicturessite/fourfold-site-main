@@ -44,7 +44,7 @@ export default function CookieConsent() {
       aria-hidden={!visible}
       inert={!visible}
       data-visible={visible ? "" : undefined}
-      className="pointer-events-none fixed right-12 bottom-6 left-3 z-[45] translate-y-6 rounded-[1.75rem] bg-paper p-6 text-ink opacity-0 shadow-[0_20px_60px_-20px_rgba(0,0,0,0.35)] transition-[opacity,translate] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] data-visible:pointer-events-auto data-visible:translate-y-0 data-visible:opacity-100 sm:left-auto sm:w-[26rem] md:right-20 md:bottom-12 md:p-8 lg:right-24"
+      className="pointer-events-none fixed right-12 bottom-6 left-3 z-[52] translate-y-6 rounded-[1.75rem] bg-paper p-6 text-ink opacity-0 shadow-[0_20px_60px_-20px_rgba(0,0,0,0.35)] transition-[opacity,translate] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] data-visible:pointer-events-auto data-visible:translate-y-0 data-visible:opacity-100 sm:left-auto sm:w-[26rem] md:right-20 md:bottom-12 md:p-8 lg:right-24"
     >
       <h2 className="font-logo text-lg leading-none font-bold tracking-[-0.01em] uppercase md:text-xl">
         Cookie &amp; privacy

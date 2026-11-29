@@ -1,12 +1,12 @@
 @import "tailwindcss";
 @config "../../tailwind.config.ts";
 
-/* Menu palette defaults (the original black and white); the menu's palette picker overrides these at runtime. */
+/* Menu and footer palette defaults (Fourfold: warm ink and paper); the menu's palette picker overrides these at runtime. */
 :root {
-  --menu-bg: #000000;
-  --menu-text: #ffffff;
-  --menu-accent: #ffffff;
-  --footer-bg: #ffffff;
+  --menu-bg: #050404;
+  --menu-text: #faf8f5;
+  --menu-accent: #cdb89c;
+  --footer-bg: #faf8f5;
   --footer-text: #0a0a0a;
 }
 
@@ -14,6 +14,10 @@
  * Footer wordmark: photos show only through the letters. On light footers a white plate with black
  * letters is screened over the photos, and the result multiplied onto the footer colour; dark
  * footers flip it (black plate, white letters, multiply, then screen) so the ground stays exact.
+ */
+/*
+ * The footer is paper, so photos show through dark letters: a white plate with black letters is
+ * screened over the photos, and the result multiplied onto the paper, which stays exact.
  */
 [data-wordmark] {
   mix-blend-mode: multiply;
@@ -23,16 +27,6 @@
   background: #ffffff;
   color: #000000;
   mix-blend-mode: screen;
-}
-
-html[data-footer-tone="dark"] [data-wordmark] {
-  mix-blend-mode: screen;
-}
-
-html[data-footer-tone="dark"] [data-wordmark-plate] {
-  background: #000000;
-  color: #ffffff;
-  mix-blend-mode: multiply;
 }
 
 @layer base {
@@ -47,11 +41,14 @@ html[data-footer-tone="dark"] [data-wordmark-plate] {
 
 /*
  * Opening intro, driven by html[data-intro]:
- *   unset    → letters roll on a blank screen while the counter loads
- *   "reveal" → overlay fades and photos rise in behind the still-centred name
- *   "play"   → name glides into its corner, fixed controls slide in from their edges
+ *   unset    → blank field + % counter; brand waits centred (spread) or scaled (other pages)
+ *   "reveal" → overlay fades and photos rise behind the still-centred name
+ *   "play"   → name settles into place, Pictures + chrome come in
  *   "done"   → everything at rest
  * Phase timings live in Intro.tsx. The --intro-pad-* values must match the Navbar padding.
+ *
+ * Page brand (html[data-brand="spread"]): Greg Finck layout — Fourfold top-left, Pictures
+ * bottom-right in Longsile. That is page chrome, not the loader graphic.
  */
 [data-intro-logo] {
   --intro-pad-x: 0.75rem;
@@ -59,7 +56,7 @@ html[data-footer-tone="dark"] [data-wordmark-plate] {
   --intro-scale: 1.5;
   --logo-x: 0px;
   transform: translate(var(--logo-x), 0) scale(1);
-  transition: transform 1400ms cubic-bezier(0.76, 0, 0.24, 1);
+  transition: transform 1600ms cubic-bezier(0.76, 0, 0.24, 1);
 }
 
 /*
@@ -91,8 +88,9 @@ html[data-gallery]::-webkit-scrollbar {
   }
 }
 
-html:not([data-intro]) [data-intro-logo],
-html[data-intro="reveal"] [data-intro-logo] {
+/* Inner pages: stacked logo holds centre, then glides to the corner. */
+html:not([data-brand="spread"]):not([data-intro]) [data-intro-logo],
+html:not([data-brand="spread"])[data-intro="reveal"] [data-intro-logo] {
   transform: translate(
       calc(50vw - var(--intro-pad-x) - 50%),
       calc(50vh - var(--intro-pad-y) - 50%)
@@ -100,22 +98,62 @@ html[data-intro="reveal"] [data-intro-logo] {
     scale(var(--intro-scale));
 }
 
-html[data-intro="play"] [data-intro-logo] {
+html:not([data-brand="spread"])[data-intro="play"] [data-intro-logo] {
   transition: transform 1800ms cubic-bezier(0.76, 0, 0.24, 1);
 }
 
 /*
- * Each letter rolls up out of its mask, jumps (hidden) to just below, and rolls back up into
- * place, rippling across the name. --i is each letter's position. The roll ends on the
- * letter's own resting position, so removing the animation at "reveal" moves nothing.
- * No will-change here: dropping a promoted layer re-rasterises the text and nudges it.
- * The last letter lands at ~2000ms (200 + 24 × 32 + 1000), matching MIN_LOAD_MS in Intro.tsx.
+ * Portfolio surface: “Fourfold” (Abril) starts centred, then settles top-left.
+ * “PICTURES” (Futura, caps) waits off-stage and fades in at bottom-right on play.
  */
-html:not([data-intro]) [data-intro-letter] {
-  animation: intro-letter-roll 1000ms both;
-  animation-delay: calc(var(--i) * 32ms + 200ms);
+html[data-brand="spread"] .intro-brand {
+  line-height: 0.82;
+  white-space: nowrap;
+  font-size: clamp(2.75rem, min(11vw, 18vh), 7rem);
 }
 
+html[data-brand="spread"] .intro-brand-tl {
+  letter-spacing: -0.01em;
+}
+
+html[data-brand="spread"] .intro-brand-br {
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+html[data-brand="spread"] [data-intro-logo] {
+  --intro-scale: 1;
+  display: inline-block;
+}
+
+html[data-brand="spread"]:not([data-intro]) [data-intro-logo],
+html[data-brand="spread"][data-intro="reveal"] [data-intro-logo] {
+  transform: translate(
+    calc(50vw - var(--intro-pad-x) - 50%),
+    calc(50vh - var(--intro-pad-y) - 50%)
+  );
+}
+
+html[data-brand="spread"][data-intro="play"] [data-intro-logo] {
+  transition: transform 1700ms cubic-bezier(0.76, 0, 0.24, 1);
+}
+
+html[data-brand="spread"]:not([data-intro]) [data-intro-pictures],
+html[data-brand="spread"][data-intro="reveal"] [data-intro-pictures] {
+  opacity: 0;
+  transform: translateY(0.6rem);
+}
+
+html[data-brand="spread"][data-intro="play"] [data-intro-pictures],
+html[data-brand="spread"][data-intro="done"] [data-intro-pictures] {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 1100ms cubic-bezier(0.33, 1, 0.68, 1) 350ms,
+    transform 1100ms cubic-bezier(0.16, 1, 0.3, 1) 350ms;
+}
+
+/* Kept for RollingWord hover ripples on menu links. */
 @keyframes intro-letter-roll {
   0% {
     transform: translateY(0);
@@ -133,6 +171,16 @@ html:not([data-intro]) [data-intro-letter] {
   }
 }
 
+html[data-intro="reveal"] .intro-overlay,
+html[data-intro="play"] .intro-overlay {
+  opacity: 0;
+  transition: opacity 1100ms cubic-bezier(0.33, 1, 0.68, 1);
+}
+
+html[data-intro="done"] .intro-overlay {
+  display: none;
+}
+
 /*
  * Grid photos rise into their tiles; Intro.tsx shuffles --i on each load for a random order.
  * The same transition is declared for "play" so photos still rising when the name starts
@@ -145,8 +193,8 @@ html:not([data-intro]) [data-intro-rise] {
 
 html[data-intro="reveal"] [data-intro-rise],
 html[data-intro="play"] [data-intro-rise] {
-  transition: transform 1700ms cubic-bezier(0.16, 1, 0.3, 1);
-  transition-delay: calc(var(--i) * 180ms + 250ms);
+  transition: transform 1600ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition-delay: calc(var(--i) * 140ms + 180ms);
   will-change: transform;
 }
 
@@ -162,17 +210,7 @@ html[data-intro="reveal"] [data-intro-from="bottom"] {
 }
 
 html[data-intro="play"] [data-intro-from] {
-  transition: transform 1500ms cubic-bezier(0.16, 1, 0.3, 1) 700ms;
-}
-
-html[data-intro="reveal"] .intro-overlay,
-html[data-intro="play"] .intro-overlay {
-  opacity: 0;
-  transition: opacity 1100ms cubic-bezier(0.33, 1, 0.68, 1);
-}
-
-html[data-intro="done"] .intro-overlay {
-  display: none;
+  transition: transform 1400ms cubic-bezier(0.16, 1, 0.3, 1) 400ms;
 }
 
 /*
@@ -209,6 +247,60 @@ html[data-intro="done"] .intro-overlay {
 [data-gallery-edge] {
   transform: translateX(calc(-100% - 2.5rem));
   transition: transform 1500ms cubic-bezier(0.16, 1, 0.3, 1) 700ms;
+}
+
+/*
+ * Opened from a home-page cover: the shared view transition already carries the frame into place,
+ * so the cover is simply there rather than wiping in a second time.
+ */
+html[data-cover-morph] [data-gallery-cover] {
+  clip-path: inset(0);
+  transition: none;
+}
+
+html[data-cover-morph] [data-gallery-cover] > * {
+  transform: none;
+  transition: none;
+}
+
+/* The morph itself: the frame glides and grows into the gallery cover; the rest of the page crossfades. */
+::view-transition-group(.morph) {
+  animation-duration: 1000ms;
+  animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+}
+
+::view-transition-image-pair(.morph) {
+  isolation: isolate;
+}
+
+::view-transition-old(.morph),
+::view-transition-new(.morph) {
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+
+::view-transition-old(.morph) {
+  animation: none;
+  opacity: 0;
+}
+
+::view-transition-new(.morph) {
+  animation: none;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 600ms;
+  animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
 }
 
 [data-entered] [data-gallery-cover] {
@@ -267,6 +359,8 @@ html[data-intro="done"] .intro-overlay {
 
 @media (prefers-reduced-motion: reduce) {
   [data-intro-logo],
+  [data-intro-pictures],
+  .intro-overlay,
   [data-gallery-cover],
   [data-gallery-cover] > *,
   [data-gallery-edge],
@@ -303,20 +397,6 @@ html[data-intro="done"] .intro-overlay {
     transform: none;
     transition: none;
   }
-}
-
-/* The corner * filter slips away while the footer wordmark fills the bottom of the screen. */
-[data-category-filter] {
-  transition:
-    opacity 500ms cubic-bezier(0.33, 1, 0.68, 1),
-    translate 700ms cubic-bezier(0.16, 1, 0.3, 1),
-    visibility 500ms;
-}
-
-html[data-footer] [data-category-filter] {
-  opacity: 0;
-  translate: 0 2rem;
-  visibility: hidden;
 }
 
 /* Credit underline: sweeps out to the right, then redraws from the left. */
