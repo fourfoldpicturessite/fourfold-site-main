@@ -68,6 +68,7 @@ export function MediaArrayInput(props: ArrayOfObjectsInputProps) {
             file,
             { filename: file.name },
           );
+          // Sanity types the appended item as just {_key}; the extra fields are a normal image/file item.
           props.onItemAppend({
             _type: memberType.name,
             _key: itemKey(),
@@ -75,7 +76,7 @@ export function MediaArrayInput(props: ArrayOfObjectsInputProps) {
               _type: "reference",
               _ref: asset._id,
             },
-          });
+          } as Parameters<typeof props.onItemAppend>[0]);
           ok += 1;
         }
         toast.push({
@@ -106,7 +107,7 @@ export function MediaArrayInput(props: ArrayOfObjectsInputProps) {
   );
 
   return (
-    <Stack space={3}>
+    <Stack gap={3}>
       {/* Stable file input outside the array chrome so the ref never remounts. */}
       <input
         ref={inputRef}
@@ -128,7 +129,9 @@ export function MediaArrayInput(props: ArrayOfObjectsInputProps) {
       />
       {props.renderDefault({
         ...props,
-        arrayFunctions: (fnProps) => (
+        arrayFunctions: (
+          fnProps: React.ComponentProps<typeof ArrayOfObjectsFunctions>,
+        ) => (
           <Flex gap={2} wrap="wrap" align="center">
             <ArrayOfObjectsFunctions {...fnProps} />
             {!props.readOnly && (

@@ -1,15 +1,16 @@
 "use client";
 
 import Link from "next/link";
+import RollingLabel from "@/components/common/RollingLabel";
 import { useSyncExternalStore } from "react";
 import { ROUTES } from "@/lib/constants";
 
-const STORAGE_KEY = "gkp-cookie-consent";
+const STORAGE_KEY = "ff-cookie-consent";
 const listeners = new Set<() => void>();
 
 function subscribe(listener: () => void) {
   listeners.add(listener);
-  // The card waits for the intro to finish, which is announced on <html data-intro>.
+  // The notice waits for the intro to finish, which is announced on <html data-intro>.
   const observer = new MutationObserver(listener);
   observer.observe(document.documentElement, {
     attributes: true,
@@ -33,7 +34,11 @@ function accept() {
   listeners.forEach((listener) => listener());
 }
 
-/** Bottom-right cookie notice, tucked beside the vertical CONTACT label; once accepted it never returns. */
+/**
+ * Cookie & privacy notice: a slim white rounded box on one line, centred at the foot of the
+ * screen below the opening couple and their name. COOKIES in Futura capitals, the line in the serif,
+ * and a small GOT IT whose letters roll. Steps aside for the footer; once accepted it never returns.
+ */
 export default function CookieConsent() {
   const visible = useSyncExternalStore(subscribe, shouldShow, () => false);
 
@@ -44,29 +49,32 @@ export default function CookieConsent() {
       aria-hidden={!visible}
       inert={!visible}
       data-visible={visible ? "" : undefined}
-      className="pointer-events-none fixed right-12 bottom-6 left-3 z-[52] translate-y-6 rounded-[1.75rem] bg-paper p-6 text-ink opacity-0 shadow-[0_20px_60px_-20px_rgba(0,0,0,0.35)] transition-[opacity,translate] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] data-visible:pointer-events-auto data-visible:translate-y-0 data-visible:opacity-100 sm:left-auto sm:w-[26rem] md:right-20 md:bottom-12 md:p-8 lg:right-24"
+      data-cookie-line
+      className="pointer-events-none fixed inset-x-3 bottom-4 z-[52] translate-y-4 rounded-2xl bg-paper px-4 py-3 text-ink opacity-0 shadow-[0_14px_40px_-18px_rgba(10,10,10,0.35)] transition-[opacity,translate] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] data-visible:pointer-events-auto data-visible:translate-y-0 data-visible:opacity-100 sm:inset-x-auto sm:left-1/2 sm:w-max sm:max-w-[calc(100vw-2rem)] sm:-translate-x-1/2 sm:px-6 sm:py-3.5 md:bottom-4"
     >
-      <h2 className="font-logo text-lg leading-none font-bold tracking-[-0.01em] uppercase md:text-xl">
-        Cookie &amp; privacy
-      </h2>
-      <div className="mt-4 flex items-end justify-between gap-6 md:mt-5">
-        <p className="font-logo-sub text-[0.6875rem] leading-relaxed tracking-[0.06em] text-ink/45 uppercase md:text-xs">
-          This website uses cookies to ensure you get the best experience. See
-          our{" "}
-          <Link
-            href={ROUTES.PRIVACY}
-            className="underline underline-offset-2 transition-colors hover:text-ink"
-          >
-            privacy policy
-          </Link>
-          .
+      <div className="flex items-center justify-between gap-5 sm:gap-7">
+        <p className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
+          <span className="font-brand-sub text-[0.625rem] leading-none font-medium tracking-[0.24em] text-ink/50 uppercase sm:text-[0.6875rem]">
+            Cookies
+          </span>
+          <span className="font-display text-[0.9375rem] leading-snug text-ink/75 sm:text-base">
+            Only the essentials, no tracking.{" "}
+            <Link
+              href={ROUTES.PRIVACY}
+              tabIndex={visible ? 0 : -1}
+              className="whitespace-nowrap italic underline decoration-ink/30 underline-offset-4 transition-[text-decoration-color] hover:decoration-ink"
+            >
+              Privacy policy
+            </Link>
+          </span>
         </p>
         <button
           type="button"
           onClick={accept}
-          className="shrink-0 cursor-pointer border-b border-ink/40 pb-0.5 font-logo-sub text-xs tracking-[0.06em] text-ink/60 uppercase transition-colors hover:border-ink hover:text-ink"
+          aria-label="Got it, close the cookie notice"
+          className="group shrink-0 cursor-pointer border-b border-ink/40 pb-1 font-brand-sub text-[0.6875rem] leading-none font-medium tracking-[0.22em] whitespace-nowrap uppercase transition-colors hover:border-ink sm:text-xs"
         >
-          Got it
+          <RollingLabel words={["Got it"]} />
         </button>
       </div>
     </section>

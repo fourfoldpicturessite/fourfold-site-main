@@ -149,7 +149,7 @@ export default function Menu({
   const wordClass = cn(
     "transition-[opacity,translate,filter] ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none",
     open
-      ? "translate-y-0 opacity-100 blur-0 duration-[1100ms]"
+      ? "translate-y-0 opacity-100 blur-none duration-[1100ms]"
       : "translate-y-6 opacity-0 blur-sm duration-300",
   );
 

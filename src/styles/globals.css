@@ -399,6 +399,28 @@ html[data-cover-morph] [data-gallery-cover] > * {
   }
 }
 
+/* At the very end the corner Fourfold / Pictures step aside for the footer's own wordmark. */
+html[data-brand="spread"] .intro-brand {
+  transition:
+    opacity 600ms cubic-bezier(0.33, 1, 0.68, 1),
+    transform 1700ms cubic-bezier(0.76, 0, 0.24, 1);
+}
+
+html[data-footer] .intro-brand {
+  opacity: 0 !important;
+}
+
+/* The footer carries its own INQUIRE, and the cookie line shares the bottom row, so both step aside. */
+[data-corner-inquire] {
+  transition: opacity 500ms cubic-bezier(0.33, 1, 0.68, 1);
+}
+
+html[data-footer] [data-corner-inquire],
+html[data-footer] [data-cookie-line] {
+  opacity: 0 !important;
+  pointer-events: none;
+}
+
 /* Credit underline: sweeps out to the right, then redraws from the left. */
 /* Inquiry page: headline lines rise out of their masks once the intro reveals the page, or on arrival. */
 html:not([data-intro]) [data-inquire-line] {

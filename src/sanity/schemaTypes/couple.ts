@@ -1,4 +1,9 @@
-import { defineArrayMember, defineField, defineType } from "sanity";
+import {
+  defineArrayMember,
+  defineField,
+  defineType,
+  type PreviewValue,
+} from "sanity";
 import { ClipPreview } from "../components/ClipPreview";
 import { LargeMediaField } from "../components/LargeMediaField";
 import { MediaArrayInput } from "../components/MediaArrayInput";
@@ -123,7 +128,10 @@ export const couple = defineType({
               return {
                 title: shortName(filename),
                 // Pass the asset id through so ClipPreview can load a video thumb.
-                media: ref ? { _ref: ref } : undefined,
+                // ClipPreview reads this reference itself; Sanity's preview type only knows nodes.
+                media: (ref
+                  ? { _ref: ref }
+                  : undefined) as PreviewValue["media"],
               };
             },
           },
