@@ -38,6 +38,11 @@ function useDrift(depth: number) {
   return ref;
 }
 
+/** The opening couple is drawn a touch larger than its slot in the layout. */
+const HERO_SCALE = 1.07;
+/** Everything after the opening couple sits this much closer under it than the layout's gap. */
+const HERO_TUCK_VW = 5;
+
 /** How long each cover holds before the next one fades in, when a couple has several. */
 const HOLD_MS = 6000;
 /** Extra wait before a couple's first change, so neighbouring frames never change together. */
@@ -200,12 +205,16 @@ function ScatterCover({
       className={cn(
         "relative mt-[16vw] w-[var(--mw)] first:mt-0 md:absolute md:[top:var(--y)] md:[left:var(--x)] md:mt-0 md:w-[var(--w)]",
         mobile.right && "ml-auto md:ml-0",
+        // Phones: the opening couple is centred at 70% width and keeps the first screen to itself.
+        hero && "mx-auto min-h-[70svh] md:mx-0 md:min-h-0",
+        // …and the second couple waits just below the first screen, appearing as soon as you scroll.
+        index === 1 && "mt-[3vw]",
       )}
       style={
         hero
           ? ({
               // The opening couple is sized to the screen, not the page width, and centred on it.
-              "--mw": `${mobile.w}%`,
+              "--mw": "70vw",
               "--w": `calc(var(--hero-h) / ${slot.ratio})`,
               "--x": `calc(50vw - var(--hero-h) / ${slot.ratio * 2})`,
               "--y": "0px",
@@ -215,7 +224,7 @@ function ScatterCover({
               "--w": `${slot.w}vw`,
               "--x": `${slot.x}vw`,
               // Laid out against the opening frame's layout height; shifted by how tall it really is.
-              "--y": `calc(var(--hero-h) + ${slot.y - heroVw}vw)`,
+              "--y": `calc(var(--hero-h) + ${slot.y - heroVw - HERO_TUCK_VW}vw)`,
             } as React.CSSProperties)
       }
     >
@@ -235,7 +244,7 @@ function ScatterCover({
           default="none"
         >
           <div
-            className="relative overflow-hidden bg-mist"
+            className="relative overflow-hidden"
             style={{ aspectRatio: `1 / ${slot.ratio}` }}
           >
             <div
@@ -281,23 +290,69 @@ function ScatterCover({
             </div>
           </div>
         </ViewTransition>
-        <p className="mt-3 flex items-baseline gap-2.5 md:mt-4">
-          <span className="font-display text-base leading-none italic md:text-[clamp(0.95rem,1.15vw,1.25rem)]">
+        <p className="mt-3 flex flex-wrap items-baseline gap-x-2.5 gap-y-1 md:mt-4 md:flex-nowrap">
+          <span className="font-display text-base leading-none whitespace-nowrap italic md:text-[clamp(0.95rem,1.15vw,1.25rem)]">
             {gallery.title}
           </span>
           {gallery.city ? (
-            <span className="font-brand-sub text-[0.5625rem] leading-none font-medium tracking-[0.2em] text-ink/55 uppercase md:text-[0.625rem]">
+            <span className="font-brand-sub text-[0.5625rem] leading-none font-medium tracking-[0.2em] whitespace-nowrap text-ink/55 uppercase md:text-[0.625rem]">
               {gallery.city}
             </span>
           ) : null}
           <span
             aria-hidden="true"
-            className="ml-auto -translate-x-1 font-brand-sub text-[0.625rem] leading-none font-medium tracking-[0.2em] uppercase opacity-0 transition-[opacity,translate] duration-500 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100"
+            className="ml-auto hidden -translate-x-1 font-brand-sub text-[0.625rem] leading-none font-medium tracking-[0.2em] whitespace-nowrap uppercase opacity-0 transition-[opacity,translate] duration-500 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100 md:inline"
           >
             {clip ? "Watch & view" : "View"} &rarr;
           </span>
         </p>
       </Link>
+      {hero ? <ScrollCue /> : null}
+    </div>
+  );
+}
+
+/** Below this many pixels of scroll the cue shows; past it, it fades away. */
+const CUE_HIDE_AFTER_PX = 24;
+
+/**
+ * A quiet hint under the opening couple: a hairline with light running down it, no words. It
+ * arrives once the opening has settled, fades as soon as the page moves, and returns at the top.
+ */
+function ScrollCue() {
+  const [atTop, setAtTop] = useState(true);
+
+  useEffect(() => {
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      setAtTop(window.scrollY <= CUE_HIDE_AFTER_PX);
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      cancelAnimationFrame(frame);
+    };
+  }, []);
+
+  return (
+    <div
+      aria-hidden="true"
+      data-home-scroll-cue
+      className={cn(
+        "pointer-events-none mt-5 flex items-center justify-center text-ink/55 transition-[opacity,translate] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]",
+        atTop ? "translate-y-0 opacity-100" : "-translate-y-1 opacity-0",
+      )}
+    >
+      <span className="relative block h-7 w-px bg-current/25">
+        <span
+          data-scroll-cue
+          className="absolute inset-0 [animation:scroll-cue_2.4s_cubic-bezier(0.65,0,0.35,1)_infinite] bg-current"
+        />
+      </span>
     </div>
   );
 }
@@ -321,11 +376,11 @@ export default function HomeScatter({
   return (
     <section
       aria-label="Weddings"
-      className="px-4 pt-[40vw] pb-[20vw] md:px-0 md:pt-[14svh] md:pb-[6vw]"
+      className="px-4 pt-[30svh] pb-[20vw] md:px-0 md:pt-[14svh] md:pb-[6vw]"
       style={
         {
           // The opening couple fills at most 68% of the screen height.
-          "--hero-h": `min(${heroVw}vw, 68svh)`,
+          "--hero-h": `min(${heroVw * HERO_SCALE}vw, 72svh)`,
         } as React.CSSProperties
       }
     >
@@ -333,7 +388,7 @@ export default function HomeScatter({
         className="relative flex flex-col md:block md:h-[var(--h)]"
         style={
           {
-            "--h": `calc(var(--hero-h) + ${height - heroVw}vw)`,
+            "--h": `calc(var(--hero-h) + ${height - heroVw - HERO_TUCK_VW}vw)`,
           } as React.CSSProperties
         }
       >

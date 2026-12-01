@@ -6,7 +6,7 @@
   --menu-bg: #050404;
   --menu-text: #faf8f5;
   --menu-accent: #cdb89c;
-  --footer-bg: #faf8f5;
+  --footer-bg: #ffffff;
   --footer-text: #0a0a0a;
 }
 
@@ -126,31 +126,70 @@ html[data-brand="spread"] [data-intro-logo] {
   display: inline-block;
 }
 
+/*
+ * The home page opening: the letters of "Fourfold / PICTURES" develop one by one out of a soft blur,
+ * stacked in the centre; then the first couple rises behind them and the name parts, Fourfold to
+ * the top-left corner and PICTURES to the bottom-right.
+ */
+[data-intro-pictures] {
+  --pic-pad-x: 0.75rem;
+  --pic-pad-y: 1rem;
+}
+
+@media (min-width: 48rem) {
+  [data-intro-pictures] {
+    --pic-pad-x: 1.25rem;
+    --pic-pad-y: 1.25rem;
+  }
+}
+
 html[data-brand="spread"]:not([data-intro]) [data-intro-logo],
 html[data-brand="spread"][data-intro="reveal"] [data-intro-logo] {
   transform: translate(
     calc(50vw - var(--intro-pad-x) - 50%),
-    calc(50vh - var(--intro-pad-y) - 50%)
+    calc(50vh - var(--intro-pad-y) - 50% - 0.5em)
   );
-}
-
-html[data-brand="spread"][data-intro="play"] [data-intro-logo] {
-  transition: transform 1700ms cubic-bezier(0.76, 0, 0.24, 1);
 }
 
 html[data-brand="spread"]:not([data-intro]) [data-intro-pictures],
 html[data-brand="spread"][data-intro="reveal"] [data-intro-pictures] {
-  opacity: 0;
-  transform: translateY(0.6rem);
+  transform: translate(
+    calc(-50vw + var(--pic-pad-x) + 50%),
+    calc(-50vh + var(--pic-pad-y) + 50% + 0.42em)
+  );
 }
 
-html[data-brand="spread"][data-intro="play"] [data-intro-pictures],
-html[data-brand="spread"][data-intro="done"] [data-intro-pictures] {
-  opacity: 1;
-  transform: none;
-  transition:
-    opacity 1100ms cubic-bezier(0.33, 1, 0.68, 1) 350ms,
-    transform 1100ms cubic-bezier(0.16, 1, 0.3, 1) 350ms;
+/* Until the parting, both words hold still in the centre (no easing in from anywhere else). */
+html[data-brand="spread"]:not([data-intro]) [data-intro-logo],
+html[data-brand="spread"]:not([data-intro]) [data-intro-pictures],
+html[data-brand="spread"][data-intro="reveal"] [data-intro-logo],
+html[data-brand="spread"][data-intro="reveal"] [data-intro-pictures] {
+  transition: none !important;
+}
+
+/* Parting: both words travel to their corners together. */
+html[data-brand="spread"][data-intro="play"] [data-intro-logo],
+html[data-brand="spread"][data-intro="play"] [data-intro-pictures] {
+  transition: transform 1700ms cubic-bezier(0.76, 0, 0.24, 1) !important;
+}
+
+/* Each letter of both words comes out of a soft blur in turn. */
+html[data-brand="spread"]:not([data-intro="done"]) [data-intro-letter] {
+  animation: letter-develop 1100ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--i) * 75ms + 200ms);
+}
+
+@keyframes letter-develop {
+  from {
+    opacity: 0;
+    filter: blur(14px);
+    transform: translateY(0.14em) scale(1.08);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: none;
+  }
 }
 
 /* Kept for RollingWord hover ripples on menu links. */
@@ -421,6 +460,16 @@ html[data-footer] [data-cookie-line] {
   pointer-events: none;
 }
 
+/* The menu's feather: a slow breath, barely moving. */
+@keyframes feather-sway {
+  from {
+    transform: rotate(-2deg) translateY(0);
+  }
+  to {
+    transform: rotate(2.5deg) translateY(-1.5%);
+  }
+}
+
 /* Credit underline: sweeps out to the right, then redraws from the left. */
 /* Inquiry page: headline lines rise out of their masks once the intro reveals the page, or on arrival. */
 html:not([data-intro]) [data-inquire-line] {
@@ -499,6 +548,15 @@ html[data-intro] [data-inquire-line] {
 }
 
 /* "Scroll for more" bar: a line draws downward from the top, then is wiped away from the top, on repeat. */
+/* The home page's scroll hint waits until the opening has settled. */
+[data-home-scroll-cue] {
+  transition-property: opacity, translate;
+}
+
+html:not([data-intro="done"]) [data-home-scroll-cue] {
+  opacity: 0 !important;
+}
+
 @keyframes scroll-cue {
   0% {
     clip-path: inset(0 0 100% 0);

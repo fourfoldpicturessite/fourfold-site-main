@@ -4,6 +4,8 @@ import { useEffect } from "react";
 
 /** The name holds alone on the paper at least this long on a first visit. */
 const MIN_LOAD_MS = 900;
+/** On the home page the opening holds until every letter of Fourfold / PICTURES has developed. */
+const DEVELOP_HOLD_MS = 2400;
 /** Hard ceiling so a slow asset can never trap visitors behind the intro. */
 const MAX_LOAD_MS = 3500;
 /** How long the overlay holds while photos start rising behind it. */
@@ -47,7 +49,6 @@ export default function Intro() {
     if (root.dataset.intro === "done") return;
 
     const seen = sessionStorage.getItem(SEEN_KEY) !== null;
-    sessionStorage.setItem(SEEN_KEY, "");
 
     let loaded = seen;
     let hold = 0;
@@ -66,6 +67,8 @@ export default function Intro() {
     }
 
     const reveal = () => {
+      // Marked only once the opening actually plays, so a re-run effect can't skip it.
+      sessionStorage.setItem(SEEN_KEY, "");
       shuffleRiseOrder();
       root.dataset.intro = "reveal";
       play = window.setTimeout(() => {
@@ -78,7 +81,8 @@ export default function Intro() {
 
     const wait = () => {
       const elapsed = performance.now() - start;
-      const minimum = seen ? 0 : MIN_LOAD_MS;
+      const develops = root.dataset.brand === "spread";
+      const minimum = seen ? 0 : develops ? DEVELOP_HOLD_MS : MIN_LOAD_MS;
       if ((loaded && elapsed >= minimum) || elapsed >= MAX_LOAD_MS) reveal();
       else hold = window.setTimeout(wait, 60);
     };

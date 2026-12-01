@@ -69,9 +69,9 @@ export function layoutScatter(ratios: readonly number[]): Slot[] {
  */
 export const MOBILE = [
   { w: 100, right: false },
-  { w: 62, right: false },
-  { w: 54, right: true },
+  { w: 86, right: true },
+  { w: 68, right: false },
   { w: 100, right: false },
-  { w: 54, right: false },
-  { w: 66, right: true },
+  { w: 68, right: true },
+  { w: 76, right: false },
 ] as const;

@@ -5,7 +5,7 @@
 
 export const colors = {
   /** Main site background (light pages, navbar over light sections) */
-  canvas: "#FAF8F5",
+  canvas: "#FFFFFF",
   /** Text, rules and icons on light sections */
   ink: "#0A0A0A",
   /** Dark band background: footer, gallery bands, full-screen menu */

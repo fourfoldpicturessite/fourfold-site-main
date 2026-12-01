@@ -188,6 +188,24 @@ export default function Menu({
         ))}
       </div>
 
+      {/*
+       * The Fourfold feather, the brand's own mark, set huge and faint behind the words and
+       * bleeding off the right edge. It drifts into place as the folds settle, then sways slowly.
+       */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute right-[-55%] bottom-[12%] aspect-[1024/682] w-[170vw] transition-[opacity,translate,rotate] ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none md:top-[-10%] md:right-[-38%] md:bottom-auto md:w-[100vw]"
+        style={{
+          opacity: open ? 1 : 0,
+          translate: open ? "0 0" : "4% 6%",
+          rotate: open ? "0deg" : "6deg",
+          transitionDuration: open ? "1800ms" : "500ms",
+          transitionDelay: open ? "380ms" : "0ms",
+        }}
+      >
+        <div className="size-full animate-[feather-sway_14s_ease-in-out_infinite_alternate] bg-menu-text [mask-image:url(/images/brand/feather.png)] [mask-size:contain] [mask-position:center] [mask-repeat:no-repeat] opacity-[0.1] motion-reduce:animate-none" />
+      </div>
+
       <div className="relative flex h-full flex-col justify-between px-4 pt-28 pb-5 md:px-[6vw] md:pt-36 md:pb-8">
         <nav aria-label="Main">
           <ul className="group/menu flex flex-col gap-1 md:gap-0">

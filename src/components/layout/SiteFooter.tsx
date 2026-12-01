@@ -104,45 +104,43 @@ export default function SiteFooter() {
       <div ref={bottomRef} className="pb-3 md:pb-5">
         <FooterWordmark />
 
-        {/* One line of essentials. */}
+        {/* Desktop: one line of essentials. */}
         <div
           className={cn(
             LABEL,
-            "mt-4 flex flex-col gap-4 px-3 md:mt-5 md:flex-row md:flex-wrap md:items-center md:gap-x-8 md:px-5",
+            "mt-5 hidden flex-wrap items-center gap-x-8 gap-y-3 px-5 md:flex",
           )}
         >
-          <div className="flex flex-wrap gap-x-6 gap-y-3 md:contents">
-            {SOCIAL_LINKS.map(({ name, href }) => (
-              <a
-                key={name}
-                href={href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="transition-colors duration-300 hover:text-footer-text"
-              >
-                {name}
-              </a>
-            ))}
-            {LEGAL_LINKS.map(({ label, href }) => (
-              <Link
-                key={href}
-                href={href}
-                className="transition-colors duration-300 hover:text-footer-text"
-              >
-                {label}
-              </Link>
-            ))}
-            <span>
-              &copy; {new Date().getFullYear()} {SITE_NAME}
-            </span>
-          </div>
-          <div className="flex items-baseline justify-between gap-x-8 md:ml-auto md:contents">
+          {SOCIAL_LINKS.map(({ name, href }) => (
+            <a
+              key={name}
+              href={href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="transition-colors duration-300 hover:text-footer-text"
+            >
+              {name}
+            </a>
+          ))}
+          {LEGAL_LINKS.map(({ label, href }) => (
+            <Link
+              key={href}
+              href={href}
+              className="transition-colors duration-300 hover:text-footer-text"
+            >
+              {label}
+            </Link>
+          ))}
+          <span>
+            &copy; {new Date().getFullYear()} {SITE_NAME}
+          </span>
+          <span className="ml-auto">
             <a
               href={WEBSITE_CREDIT.href}
               target="_blank"
               rel="noopener noreferrer"
               aria-label={`Website by ${WEBSITE_CREDIT.name}`}
-              className="group inline-flex items-baseline gap-2 md:ml-auto"
+              className="group inline-flex items-baseline gap-2"
             >
               <span aria-hidden="true">Website by</span>
               <span className="relative inline-block pb-1 text-footer-text">
@@ -152,15 +150,84 @@ export default function SiteFooter() {
                 <span className="absolute inset-x-0 bottom-0 h-px bg-current group-hover:animate-[underline-sweep_900ms_cubic-bezier(0.65,0,0.35,1)] group-focus-visible:animate-[underline-sweep_900ms_cubic-bezier(0.65,0,0.35,1)]" />
               </span>
             </a>
-            <button
-              type="button"
-              onClick={backToTop}
-              aria-label="Back to top"
-              className="group cursor-pointer tracking-[inherit] uppercase transition-colors duration-300 hover:text-footer-text"
+          </span>
+          <button
+            type="button"
+            onClick={backToTop}
+            aria-label="Back to top"
+            className="group cursor-pointer tracking-[inherit] uppercase transition-colors duration-300 hover:text-footer-text"
+          >
+            <RollingLabel words={["Back to top \u2191"]} />
+          </button>
+        </div>
+
+        {/* Phones: a centred closing credit: the way back up, links, a short rule, then copyright with credit. */}
+        <div
+          className={cn(
+            LABEL,
+            "mt-7 flex flex-col items-center px-3 text-center md:hidden",
+          )}
+        >
+          <button
+            type="button"
+            onClick={backToTop}
+            aria-label="Back to top"
+            className="group cursor-pointer tracking-[inherit] uppercase transition-colors duration-300 hover:text-footer-text"
+          >
+            <RollingLabel words={["Back to top \u2191"]} />
+          </button>
+          <p className="mt-6 flex items-center gap-3">
+            {SOCIAL_LINKS.map(({ name, href }, index) => (
+              <span key={name} className="flex items-center gap-3">
+                {index > 0 ? <span aria-hidden="true">&middot;</span> : null}
+                <a
+                  href={href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="transition-colors duration-300 hover:text-footer-text"
+                >
+                  {name}
+                </a>
+              </span>
+            ))}
+          </p>
+          <p className="mt-3.5 flex items-center gap-3">
+            {LEGAL_LINKS.map(({ label, href }, index) => (
+              <span key={href} className="flex items-center gap-3">
+                {index > 0 ? <span aria-hidden="true">&middot;</span> : null}
+                <Link
+                  href={href}
+                  className="transition-colors duration-300 hover:text-footer-text"
+                >
+                  {label}
+                </Link>
+              </span>
+            ))}
+          </p>
+          <span
+            aria-hidden="true"
+            className="my-6 block h-px w-10 bg-footer-text/20"
+          />
+          <p>
+            &copy; {new Date().getFullYear()} {SITE_NAME}
+          </p>
+          <p className="mt-2.5">
+            <a
+              href={WEBSITE_CREDIT.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`Website by ${WEBSITE_CREDIT.name}`}
+              className="group inline-flex items-baseline gap-2"
             >
-              <RollingLabel words={["Back to top ↑"]} />
-            </button>
-          </div>
+              <span aria-hidden="true">Website by</span>
+              <span className="relative inline-block pb-1 text-footer-text">
+                <span className="block overflow-hidden py-[0.15em]">
+                  <RollingWord text={WEBSITE_CREDIT.name} />
+                </span>
+                <span className="absolute inset-x-0 bottom-0 h-px bg-current group-hover:animate-[underline-sweep_900ms_cubic-bezier(0.65,0,0.35,1)] group-focus-visible:animate-[underline-sweep_900ms_cubic-bezier(0.65,0,0.35,1)]" />
+              </span>
+            </a>
+          </p>
         </div>
       </div>
     </footer>

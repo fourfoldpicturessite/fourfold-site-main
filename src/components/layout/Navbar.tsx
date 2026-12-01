@@ -17,6 +17,23 @@ import { pauseScroll, resumeScroll } from "@/lib/lenis";
 import { cn } from "@/lib/utils";
 
 /**
+ * The brand words set letter by letter, so the opening can bring them in one at a time
+ * (`--i` counts on across both words). Inert unless an opening style animates them.
+ */
+function IntroLetters({ text, offset = 0 }: { text: string; offset?: number }) {
+  return Array.from(text).map((letter, index) => (
+    <span
+      key={index}
+      data-intro-letter
+      className="inline-block"
+      style={{ "--i": offset + index } as React.CSSProperties}
+    >
+      {letter}
+    </span>
+  ));
+}
+
+/**
  * Corner labels in the brand's sans (Futura, as in "PICTURES"): small, widely tracked capitals
  * whose letters roll on hover.
  */
@@ -88,7 +105,7 @@ export default function Navbar() {
               data-intro-logo
               className="intro-brand intro-brand-tl pointer-events-auto font-brand"
             >
-              {SITE_SHORT_NAME}
+              <IntroLetters text={SITE_SHORT_NAME} />
             </Link>
           ) : (
             <div data-intro-logo className="inline-block">
@@ -163,7 +180,7 @@ export default function Navbar() {
               data-intro-pictures
               className="intro-brand intro-brand-br font-brand-sub font-medium tracking-[0.08em] uppercase"
             >
-              Pictures
+              <IntroLetters text="Pictures" offset={SITE_SHORT_NAME.length} />
             </span>
           ) : null}
         </Container>

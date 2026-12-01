@@ -77,7 +77,7 @@ export default function FooterWordmark() {
     >
       {/* The outgoing photo stays opaque beneath the incoming one, so the letters never wash out mid-fade. */}
       {/* Inset so a sub-pixel sliver of photo can't peek past the white plate's edge while scaling. */}
-      <div className="absolute inset-0.5 [filter:brightness(0.62)_contrast(1.08)]">
+      <div className="absolute inset-1 overflow-hidden [filter:brightness(0.62)_contrast(1.08)]">
         {covers.slice(0, loaded + 1).map((src, index) => (
           <Image
             key={src}
