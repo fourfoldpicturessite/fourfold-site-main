@@ -1,95 +1,110 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
-import { useCallback, useRef } from "react";
+import { useCallback, useRef, useState } from "react";
 import Reveal from "@/components/common/Reveal";
-import { GALLERIES, galleryHref, ROUTES, SITE_NAME } from "@/lib/constants";
+import RollingLabel from "@/components/common/RollingLabel";
+import { SITE_NAME } from "@/lib/constants";
+import type { AboutContent } from "@/lib/page-content";
+import { withItalics } from "@/lib/withItalics";
 import { useReveal } from "@/lib/useReveal";
 import { cn } from "@/lib/utils";
-import AboutHero from "./AboutHero";
-import ExpandingImage, { type ReelFrame } from "./ExpandingImage";
+import CoverFilm from "./CoverFilm";
 import LitStatement from "./LitStatement";
 import { useScrollProgress } from "./useScrollProgress";
 
+const LABEL =
+  "font-brand-sub text-[0.625rem] leading-none font-medium tracking-[0.24em] uppercase md:text-[0.6875rem]";
+const GUTTER = "px-4 md:px-[5vw]";
+
 /**
- * The founder section. Placeholder until the studio's real names, bio and portrait are in:
- * swap the values here and drop the portrait at `portrait`.
+ * A photograph that wipes up into view, settles from a slight zoom, then drifts gently against
+ * the scroll.
  */
-const FOUNDER = {
-  firstName: "Founder",
-  lastName: "Name",
-  role: "Founder & director",
-  signature: "Fourfold",
-  portrait: "/images/about/founder.webp",
-};
-
-const LEGEND =
-  "font-logo-sub text-[0.6875rem] leading-none tracking-[0.14em] text-ink/45 uppercase md:text-xs";
-const EASE_OUT = "ease-[cubic-bezier(0.16,1,0.3,1)]";
-/** Clears the fixed MENU and CONTACT labels on the right. */
-const GUTTER = "px-3 pr-12 md:px-[5vw] md:pr-28";
-
-const bySlug = (slug: string) => GALLERIES.find((g) => g.slug === slug)!;
-const reelFrame = (slug: string, position: string, src?: string): ReelFrame => {
-  const gallery = bySlug(slug);
-  return {
-    src: src ?? gallery.cover,
-    caption: gallery.title,
-    href: galleryHref(slug),
-    position,
-  };
-};
-
-/** The couples that open out full-screen after "Our approach". */
-const REEL = [
-  reelFrame("navina-priyank", "50% 40%"),
-  reelFrame("amit-priyanka", "50% 35%"),
-  reelFrame("siddhant-kanak", "50% 40%"),
-  reelFrame("vinay-prakriti", "50% 35%"),
-];
-
-const BIO = [
-  "Fourfold came to weddings through people, not cameras. We are most at home in the in-between moments: a father straightening a turban, a sister\u2019s laugh before the pheras, the hush that falls when the music stops.",
-  "Our way of working is unhurried. We read a room before we lift a camera, earn the trust of your families, and let the day unfold on its own terms. The film and the photographs you receive feel less like a record of the day and more like a memory of it.",
-  "Based in India and travelling wherever love takes us, we keep our calendar small, so every couple has our full attention.",
-];
-
-/** The founder's portrait: wipes up into view, then drifts gently against the scroll. */
-function Portrait() {
-  const [ref, visible] = useReveal<HTMLDivElement>(0.2);
+function RevealPhoto({
+  src,
+  alt,
+  sizes,
+  className,
+  priority = false,
+  drift = true,
+  fit = "cover",
+  reveal = "wipe",
+  delay = 0,
+}: {
+  src: string;
+  alt: string;
+  sizes: string;
+  className?: string;
+  priority?: boolean;
+  /** Parallax drift; off for images whose edges must stay whole (magazine mastheads). */
+  drift?: boolean;
+  /** "contain" shows the whole image inside the frame, on a soft ground. */
+  fit?: "cover" | "contain";
+  /**
+   * "wipe" rises into view; "develop" comes up like a print, out of a pale blur, the way the
+   * covers do on the home page (and only once the photo has arrived).
+   */
+  reveal?: "wipe" | "develop";
+  /** Delay before developing, in ms, to stagger a row. */
+  delay?: number;
+}) {
+  const [ref, inView] = useReveal<HTMLDivElement>(0.15);
+  const [loaded, setLoaded] = useState(false);
+  const develop = reveal === "develop";
+  const visible = develop ? inView && loaded : inView;
   const frameRef = useRef<HTMLDivElement>(null);
   const imageRef = useRef<HTMLDivElement>(null);
 
-  const onProgress = useCallback((progress: number) => {
-    if (imageRef.current)
-      imageRef.current.style.translate = `0 ${(progress - 0.5) * -8}%`;
-  }, []);
+  const onProgress = useCallback(
+    (progress: number) => {
+      if (drift && imageRef.current)
+        imageRef.current.style.translate = `0 ${(progress - 0.5) * -6}%`;
+    },
+    [drift],
+  );
   useScrollProgress(frameRef, onProgress);
 
   return (
-    <div
-      ref={ref}
-      className="md:sticky md:top-0 md:flex md:h-svh md:items-center"
-    >
+    <div ref={ref} className={className}>
       <div
         ref={frameRef}
         className={cn(
-          "relative aspect-[4/5] w-full overflow-hidden bg-mist transition-[clip-path] duration-[1600ms] md:max-h-[82svh]",
-          "ease-[cubic-bezier(0.76,0,0.24,1)]",
-          visible ? "[clip-path:inset(0)]" : "[clip-path:inset(100%_0_0_0)]",
+          "relative size-full overflow-hidden",
+          develop
+            ? "transition-[filter,opacity] duration-[1400ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+            : "transition-[clip-path] duration-[1600ms] ease-[cubic-bezier(0.76,0,0.24,1)]",
+          develop
+            ? visible
+              ? "opacity-100 [filter:blur(0px)_brightness(1)_saturate(1)_contrast(1)]"
+              : "opacity-70 [filter:blur(16px)_brightness(1.8)_saturate(0.1)_contrast(0.75)]"
+            : visible
+              ? "[clip-path:inset(0)]"
+              : "[clip-path:inset(100%_0_0_0)]",
         )}
+        style={develop ? { transitionDelay: `${delay}ms` } : undefined}
       >
-        <div ref={imageRef} className="absolute inset-x-0 -inset-y-[6%]">
+        <div
+          ref={imageRef}
+          className={cn(
+            "absolute inset-x-0",
+            drift ? "-inset-y-[5%]" : "inset-y-0",
+            fit === "contain" && "bg-[#f1f0ee]",
+          )}
+        >
           <Image
-            src={FOUNDER.portrait}
-            alt={`${FOUNDER.firstName} ${FOUNDER.lastName}`}
+            src={src}
+            alt={alt}
             fill
-            sizes="(min-width: 768px) 45vw, 100vw"
+            quality={90}
+            priority={priority}
+            sizes={sizes}
+            onLoad={() => setLoaded(true)}
             className={cn(
-              "object-cover grayscale transition-[scale] duration-[2600ms]",
-              EASE_OUT,
-              visible ? "scale-100" : "scale-[1.15]",
+              fit === "contain" ? "object-contain" : "object-cover object-top",
+              !develop &&
+                "transition-[scale] duration-[2600ms] ease-[cubic-bezier(0.16,1,0.3,1)]",
+              !develop && (visible ? "scale-100" : "scale-[1.12]"),
             )}
           />
         </div>
@@ -98,108 +113,315 @@ function Portrait() {
   );
 }
 
-export default function AboutView() {
+/**
+ * About: an editorial opening on #101010 with both co-founders, Gaurav and Priyanka; their DWP
+ * Insider cover and Top 50 recognition, the studio's name set vertically beside it; then
+ * Gaurav's own words, lit as they pass; then the publications that have featured their work.
+ */
+export default function AboutView({ content }: { content: AboutContent }) {
   return (
     <article className="bg-canvas text-ink">
-      <AboutHero />
-
-      {/* The idea behind the studio, lit word by word as it passes. */}
-      <section
-        className={cn(GUTTER, "pt-20 pb-12 text-center md:pt-28 md:pb-16")}
-      >
-        <Reveal>
-          <p className={LEGEND}>{SITE_NAME}</p>
-        </Reveal>
-        <LitStatement
-          className="mx-auto mt-8 max-w-[22ch] text-[9vw] leading-[1.12] tracking-[-0.01em] text-balance md:mt-10 md:max-w-[26ch] md:text-[4.2vw]"
-          text="A wedding is never just two people. It is two families, a hundred rituals and a thousand *small glances.* We are there for all of it, and give it back to you *as it felt.*"
+      {/*
+       * The opening: the founders' portrait on white, running down into a band of #101010; their
+       * names set vertically beside it, and their story, in brief, signed at the foot.
+       */}
+      <section className="relative overflow-hidden bg-[#101010] pt-32 pb-16 md:pt-[14svh] md:pb-[12svh]">
+        <div
+          aria-hidden="true"
+          className="absolute inset-x-0 top-0 bottom-[40vw] bg-canvas md:bottom-[24%]"
         />
+
+        <div className="relative flex flex-col gap-10 px-4 md:ml-[18vw] md:grid md:grid-cols-[40vw_min(3.4vw,6.2svh)_21vw] md:items-start md:gap-x-[2.6vw] md:px-0">
+          <RevealPhoto
+            src={content.foundersPhoto}
+            alt="Gaurav and Priyanka Shukla, co-founders of Fourfold Pictures"
+            sizes="(min-width: 768px) 40vw, 100vw"
+            priority
+            drift={false}
+            className="order-last aspect-[4/5] w-full md:order-none"
+          />
+
+          <Reveal delay={150} className="hidden md:block">
+            <p
+              aria-hidden="true"
+              className="rotate-180 font-brand-sub text-[min(3.4vw,6.2svh)] leading-none font-medium tracking-[0.06em] whitespace-nowrap text-ink uppercase [writing-mode:vertical-rl]"
+            >
+              {content.namesVertical}
+            </p>
+          </Reveal>
+
+          <div className="text-ink">
+            <Reveal>
+              <h1 className={cn(LABEL, "text-ink/50")}>
+                About &middot; {SITE_NAME}
+              </h1>
+            </Reveal>
+            <div className="mt-7 space-y-5 md:mt-8">
+              {content.story.map((paragraph, index) => (
+                <Reveal key={index} delay={120 + index * 100}>
+                  <p className="text-justify font-display text-base leading-relaxed hyphens-auto text-ink/80 md:text-[min(1.08vw,2.05svh)] md:leading-[1.7]">
+                    {paragraph}
+                  </p>
+                </Reveal>
+              ))}
+            </div>
+            <Reveal delay={360}>
+              <p className={cn(LABEL, "mt-10 text-right text-ink md:mt-12")}>
+                {content.signature}
+              </p>
+            </Reveal>
+          </div>
+        </div>
       </section>
 
-      {/* The founder: portrait held on the left while the story scrolls beside it. */}
+      {/* The recognition: their DWP Insider cover, the studio's name set vertically, and the awards. */}
       <section
         className={cn(
           GUTTER,
-          "grid gap-10 pt-4 md:grid-cols-[0.9fr_1fr] md:gap-[6vw] md:pt-0",
+          "grid gap-10 py-20 md:grid-cols-[minmax(0,0.9fr)_auto_minmax(0,1fr)] md:items-end md:gap-[3vw] md:py-[16svh]",
         )}
       >
-        <Portrait />
-        <div className="md:py-[12svh]">
+        <RevealPhoto
+          src={content.recognitionCover}
+          alt="Gaurav and Priyanka Shukla of Fourfold Pictures on the cover of DWP Insider"
+          sizes="(min-width: 768px) 40vw, 100vw"
+          className="aspect-[3/4] w-full"
+        />
+        <Reveal className="hidden md:block">
+          <p
+            aria-hidden="true"
+            className="rotate-180 font-brand-sub text-[min(3.4vw,6.2svh)] leading-none font-medium tracking-[0.06em] whitespace-nowrap uppercase [writing-mode:vertical-rl]"
+          >
+            Fourfold Pictures
+          </p>
+        </Reveal>
+        <div className="md:pb-2">
           <Reveal>
-            <p className={LEGEND}>{FOUNDER.role}</p>
-            <h2 className="mt-5 font-display text-6xl leading-[0.95] md:text-8xl">
-              {FOUNDER.firstName}
-              <br />
-              <span className="italic">{FOUNDER.lastName}</span>
+            <p className={cn(LABEL, "text-ink/50")}>
+              {content.recognitionLabel}
+            </p>
+            <h2 className="mt-6 font-display text-[11vw] leading-[1.02] tracking-[-0.01em] md:text-[min(4.4vw,8.5svh)]">
+              {withItalics(content.recognitionHeading, "italic")}
             </h2>
           </Reveal>
-          <div className="mt-10 space-y-6 md:mt-12">
-            {BIO.map((paragraph, index) => (
-              <Reveal key={index} delay={index * 80}>
-                <p className="max-w-xl font-display text-xl leading-relaxed text-ink/75 md:text-2xl md:leading-relaxed">
-                  {paragraph}
-                </p>
-              </Reveal>
-            ))}
-          </div>
-          <Reveal className="mt-10">
-            <p className="font-script text-5xl text-ink/80 md:text-6xl">
-              {FOUNDER.signature}
-            </p>
+          <Reveal delay={150}>
+            <div className="mt-10 border-t border-ink/15 pt-6 md:mt-14">
+              <p className="max-w-md font-display text-xl leading-snug md:text-2xl">
+                {content.recognitionLead}
+              </p>
+              <p className="mt-5 max-w-md font-display text-lg leading-relaxed text-ink/65 md:text-xl md:leading-relaxed">
+                {content.recognitionQuote}
+              </p>
+            </div>
+          </Reveal>
+          <Reveal delay={250}>
+            <div className="mt-10 border-t border-ink/15 pt-6 md:mt-12">
+              <p className={cn(LABEL, "text-ink/50")}>{content.awardLabel}</p>
+              <p className="mt-4 font-display text-2xl leading-tight md:text-[min(2.2vw,4.2svh)]">
+                {withItalics(content.awardTitle, "italic")}
+              </p>
+              <p className="mt-3 max-w-md font-display text-lg leading-relaxed text-ink/65 md:text-xl md:leading-relaxed">
+                {content.awardBody}
+              </p>
+            </div>
           </Reveal>
         </div>
       </section>
 
-      {/* The approach, lit word by word as it passes. */}
-      <section className={cn(GUTTER, "py-20 md:py-[14svh]")}>
-        <p className={cn(LEGEND, "mb-8 md:mb-10")}>Our approach</p>
-        <LitStatement text="We don't direct your day. We watch it closely, wait for the light, and keep the moments you didn't know were happening." />
+      {/* Gaurav, in his own words, lit as they pass. */}
+      <section className={cn(GUTTER, "py-16 text-center md:py-[14svh]")}>
+        <LitStatement
+          className="mx-auto max-w-[22ch] font-display text-[8.5vw] leading-[1.15] italic md:max-w-[30ch] md:text-[min(3.8vw,7.5svh)]"
+          text={content.statement}
+        />
+        <Reveal className="mt-10 md:mt-12">
+          <p className="font-display text-lg md:text-xl">
+            {content.statementBy}
+          </p>
+        </Reveal>
       </section>
 
-      <ExpandingImage frames={REEL} />
-
-      {/* Closing line and the way in. */}
+      {/* On the cover: celebrity cover stories, each film playing beside its credits. */}
       <section
+        className={cn(GUTTER, "border-t border-ink/10 py-20 md:py-[14svh]")}
+      >
+        <Reveal>
+          <p className={cn(LABEL, "text-ink/50")}>Cover stories</p>
+          <h2 className="mt-6 font-display text-[12vw] leading-[1] tracking-[-0.01em] md:text-[min(5vw,9svh)]">
+            On the <span className="italic">cover</span>
+          </h2>
+        </Reveal>
+
+        <ul className="mt-14 space-y-20 md:mt-20 md:space-y-[14svh]">
+          {content.coverStories.map((story) => (
+            <li
+              key={story.video}
+              className="grid gap-10 md:grid-cols-[minmax(0,24vw)_minmax(0,1fr)] md:items-end md:gap-[6vw] md:pl-[12vw]"
+            >
+              <CoverFilm
+                src={story.video}
+                poster={story.poster}
+                label={`${story.name}'s cover story for ${story.publication}, filmed by Fourfold Pictures`}
+                className="aspect-[9/16] w-full"
+              />
+              <div className="md:pb-2">
+                <Reveal>
+                  <p className={cn(LABEL, "text-ink/50")}>
+                    {story.publication} &middot; {story.issue}
+                  </p>
+                  <h3 className="mt-5 font-display text-[10vw] leading-[1.02] md:text-[min(4vw,7.5svh)]">
+                    {story.name.split(" ")[0]}{" "}
+                    <span className="italic">
+                      {story.name.split(" ").slice(1).join(" ")}
+                    </span>
+                  </h3>
+                  <p className="mt-5 max-w-md font-display text-lg leading-relaxed text-ink/65 md:text-xl md:leading-relaxed">
+                    A cover story for{" "}
+                    <span className="italic">{story.publication}</span>, filmed
+                    by Fourfold Pictures.
+                  </p>
+                  <a
+                    href={story.film}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="group mt-7 inline-flex items-center gap-3 border-b border-ink/40 pb-1.5 font-brand-sub text-[0.6875rem] leading-none font-medium tracking-[0.22em] uppercase transition-colors hover:border-ink md:text-xs"
+                  >
+                    <RollingLabel words={["Watch the film"]} />
+                    <span
+                      aria-hidden="true"
+                      className="transition-transform duration-500 group-hover:translate-x-1"
+                    >
+                      &rarr;
+                    </span>
+                    <span className="sr-only">
+                      {" "}
+                      on Instagram (opens in a new tab)
+                    </span>
+                  </a>
+                </Reveal>
+                <Reveal delay={150}>
+                  <dl className="mt-10 grid max-w-xl grid-cols-[auto_1fr] gap-x-8 gap-y-3 border-t border-ink/15 pt-6">
+                    {story.credits.map(([role, who], creditIndex) => (
+                      <div key={creditIndex} className="contents">
+                        <dt
+                          className={cn(
+                            LABEL,
+                            "pt-1 leading-relaxed text-ink/45",
+                          )}
+                        >
+                          {role}
+                        </dt>
+                        <dd className="font-display text-base text-ink/80 md:text-lg">
+                          {who}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                </Reveal>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {/* Featured in: the four publications, tall frames in a gently staggered row. */}
+      <section
+        id="press"
         className={cn(
           GUTTER,
-          "border-t border-ink/15 pt-16 pb-20 md:pt-24 md:pb-28",
+          "scroll-mt-8 border-t border-ink/10 py-20 md:py-[14svh]",
         )}
       >
-        <h2 className="font-display text-[15vw] leading-[0.9] tracking-[-0.02em] md:text-[9vw]">
-          {["Your story,", "told the way", "it felt."].map((line, index) => (
-            <Reveal key={line} delay={index * 140}>
-              <span
-                className={cn(
-                  "block",
-                  index === 1 && "md:pl-[12vw]",
-                  index === 2 && "italic md:pl-[24vw]",
-                )}
-              >
-                {line}
-              </span>
-            </Reveal>
+        <div className="grid gap-6 md:grid-cols-2 md:items-end">
+          <Reveal>
+            <p className={cn(LABEL, "text-ink/50")}>Featured in</p>
+            <h2 className="mt-6 font-display text-[12vw] leading-[1] tracking-[-0.01em] md:text-[min(5vw,9svh)]">
+              In the <span className="italic">press</span>
+            </h2>
+          </Reveal>
+          <Reveal delay={150}>
+            <p className="max-w-md font-display text-lg leading-relaxed text-ink/65 md:justify-self-end md:text-xl md:leading-relaxed">
+              {withItalics(content.pressIntro, "italic")}
+            </p>
+          </Reveal>
+        </div>
+
+        <ul className="mt-14 grid grid-cols-2 gap-x-3 gap-y-10 md:mt-20 md:grid-cols-4 md:gap-x-[1.6vw]">
+          {content.press.map((feature, index) => (
+            <li
+              key={`${feature.src}-${index}`}
+              className={cn(index % 2 === 1 && "mt-10 md:mt-[7vw]")}
+            >
+              <figure>
+                <RevealPhoto
+                  src={feature.src}
+                  alt={`A Fourfold wedding featured in ${feature.name}`}
+                  sizes="(min-width: 768px) 24vw, 50vw"
+                  drift={false}
+                  reveal="develop"
+                  delay={(index % 4) * 160}
+                  className="aspect-[4/5] w-full"
+                />
+                <Reveal delay={(index % 4) * 90}>
+                  <figcaption className="mt-4 flex items-baseline justify-between gap-3">
+                    <span className={cn(LABEL, "text-ink")}>
+                      {feature.name}
+                    </span>
+                    <span className="font-display text-sm text-ink/45 italic md:text-base">
+                      Feature
+                    </span>
+                  </figcaption>
+                </Reveal>
+              </figure>
+            </li>
           ))}
-        </h2>
-        <Reveal
-          delay={450}
-          className="mt-12 flex flex-wrap items-center gap-x-12 gap-y-6 md:mt-16"
-        >
-          <Link
-            href={ROUTES.CONTACT}
-            className="group flex items-center gap-4 border-b border-ink pb-2 font-logo text-2xl leading-none font-bold tracking-[-0.02em] uppercase md:text-4xl"
-          >
-            Begin with hello
-            <span className="transition-transform duration-500 group-hover:translate-x-2">
-              &rarr;
-            </span>
-          </Link>
-          <Link
-            href={ROUTES.PORTFOLIO}
-            className="font-logo-sub text-xs tracking-[0.14em] text-ink/55 uppercase transition-colors hover:text-ink"
-          >
-            View the portfolio
-          </Link>
-        </Reveal>
+        </ul>
+
+        {/* The articles themselves, one to a line, each opening on the magazine's site. */}
+        <div className="mt-24 md:mt-[16svh]">
+          <Reveal>
+            <p className={cn(LABEL, "text-ink/50")}>Read the features</p>
+          </Reveal>
+          <ul className="mt-8 border-t border-ink/15 md:mt-10">
+            {content.articles.map((article, index) => (
+              <li key={article.href} className="border-b border-ink/15">
+                <Reveal delay={index * 80}>
+                  <a
+                    href={article.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="group grid gap-4 py-7 md:grid-cols-[minmax(0,14rem)_minmax(0,1fr)_auto] md:items-baseline md:gap-[4vw] md:py-[4svh]"
+                  >
+                    <span className={cn(LABEL, "leading-relaxed text-ink/50")}>
+                      {article.publication}
+                      {article.note ? <> &middot; {article.note}</> : null}
+                      <br />
+                      <span className="text-ink/35">{article.date}</span>
+                    </span>
+                    <span className="max-w-[34ch] font-display text-[6.5vw] leading-[1.18] transition-opacity duration-500 group-hover:opacity-60 md:text-[min(2.3vw,4.4svh)]">
+                      {article.headline}
+                    </span>
+                    <span
+                      className={cn(
+                        LABEL,
+                        "inline-flex items-center gap-2 text-ink md:justify-self-end",
+                      )}
+                    >
+                      <RollingLabel words={[`Read on ${article.site}`]} />
+                      <span
+                        aria-hidden="true"
+                        className="transition-transform duration-500 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                      >
+                        &#8599;
+                      </span>
+                      <span className="sr-only"> (opens in a new tab)</span>
+                    </span>
+                  </a>
+                </Reveal>
+              </li>
+            ))}
+          </ul>
+        </div>
       </section>
     </article>
   );

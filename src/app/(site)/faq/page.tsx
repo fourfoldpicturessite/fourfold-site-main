@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import FaqView from "@/components/pages/FaqPage/FaqView";
+import { getFaq } from "@/lib/site-content";
 
 export const metadata: Metadata = {
   title: "FAQ",
@@ -7,6 +8,6 @@ export const metadata: Metadata = {
     "Booking, travel, coverage, delivery and albums: the questions couples ask Fourfold Pictures most.",
 };
 
-export default function Page() {
-  return <FaqView />;
+export default async function Page() {
+  return <FaqView content={await getFaq()} />;
 }

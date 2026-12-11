@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import GalleryView from "@/components/pages/GalleryPage/GalleryView";
+import { withoutStars } from "@/lib/withItalics";
 import {
   getGalleries,
   getGalleryBySlug,
@@ -27,6 +28,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       gallery.city,
     ]
       .filter(Boolean)
+      .map((part) => withoutStars(String(part)))
       .join(", ")}.`,
     openGraph: { images: [gallery.cover] },
   };

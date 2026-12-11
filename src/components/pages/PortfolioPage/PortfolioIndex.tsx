@@ -2,14 +2,39 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
-import { galleryHref, type Gallery } from "@/lib/constants";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { galleryHref, PUBLICATIONS, type Gallery } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import { placeOf } from "./places";
+import { SERIF_ITALIC_IN_CAPS, withItalics } from "@/lib/withItalics";
+
+const SMALL_CAPS =
+  "font-brand-sub text-[0.625rem] leading-none font-medium tracking-[0.22em] uppercase md:text-[0.6875rem]";
+
+type View = "index" | "grid";
+
+/** Height ÷ width of what the hover preview shows for a couple: their magazine page, or cover. */
+function previewRatio(galleries: readonly Gallery[], slug: string | null) {
+  const gallery = galleries.find((item) => item.slug === slug);
+  if (!gallery) return 1.5;
+  return gallery.featured?.cover
+    ? (gallery.featured.ratio ?? 1.333)
+    : (gallery.coverRatio ?? 1.5);
+}
+const VIEW_KEY = "fourfold:portfolio-view";
+const viewListeners = new Set<() => void>();
+const subscribeView = (listener: () => void) => {
+  viewListeners.add(listener);
+  return () => viewListeners.delete(listener);
+};
+const readView = (): View =>
+  sessionStorage.getItem(VIEW_KEY) === "grid" ? "grid" : "index";
 
 /**
- * The portfolio as an index: every couple by name and place. Hovering one dims the rest and its
- * cover trails the cursor (desktop); phones show a small cover beside each name.
+ * The portfolio, two ways. As an index: every couple by name and place; hovering one dims the
+ * rest and its cover trails the cursor (desktop), phones show a small cover beside each name.
+ * As a grid: every couple's cover, name beneath, and on hover a second photograph fades in.
+ * Couples whose wedding was published carry a small tag. The chosen view is kept for the visit.
  */
 export default function PortfolioIndex({
   galleries,
@@ -17,7 +42,15 @@ export default function PortfolioIndex({
   galleries: readonly Gallery[];
 }) {
   const [active, setActive] = useState<string | null>(null);
+  // Remembered for the visit, so returning from a couple's page lands where you were.
+  const view = useSyncExternalStore(subscribeView, readView, () => "index");
   const previewRef = useRef<HTMLDivElement>(null);
+
+  const choose = (next: View) => {
+    sessionStorage.setItem(VIEW_KEY, next);
+    viewListeners.forEach((listener) => listener());
+    setActive(null);
+  };
 
   useEffect(() => {
     const preview = previewRef.current;
@@ -55,52 +88,200 @@ export default function PortfolioIndex({
 
   return (
     <div className="min-h-svh px-4 pt-[40vw] pb-40 md:px-[5vw] md:pt-48">
-      <p className="flex justify-between font-brand-sub text-[0.625rem] leading-none font-medium tracking-[0.22em] text-ink/45 uppercase md:text-[0.6875rem]">
-        <span>Index &middot; {galleries.length} weddings</span>
-        <span className="hidden md:block">Place</span>
+      {/* As featured in: one quiet line, the publications in italics. */}
+      <p className="flex flex-wrap items-baseline gap-x-3 gap-y-2 md:gap-x-4">
+        <span className={cn(SMALL_CAPS, "mr-1 text-ink/45 md:mr-3")}>
+          As featured in
+        </span>
+        {PUBLICATIONS.map((name, index) => (
+          <span
+            key={name}
+            className="font-display text-lg leading-none text-ink/70 italic md:text-2xl"
+          >
+            {name}
+            {index < PUBLICATIONS.length - 1 ? (
+              <span aria-hidden="true" className="ml-3 text-ink/25 md:ml-4">
+                &middot;
+              </span>
+            ) : null}
+          </span>
+        ))}
       </p>
 
-      <ul
-        className="group/list mt-8 md:mt-12"
-        onMouseLeave={() => setActive(null)}
+      <div
+        className={cn(
+          SMALL_CAPS,
+          "mt-14 flex items-baseline justify-between text-ink/45 md:mt-20",
+        )}
       >
-        {galleries.map((gallery, index) => (
-          <li
-            key={gallery.slug}
-            onMouseEnter={() => setActive(gallery.slug)}
-            className="border-t border-ink/15 transition-opacity duration-500 last:border-b pointer-fine:group-has-[li:hover]/list:opacity-30 pointer-fine:hover:!opacity-100"
-          >
-            <Link
-              href={galleryHref(gallery.slug)}
-              className="flex items-center gap-4 py-4 md:gap-8 md:py-6"
+        <span>{galleries.length} weddings</span>
+        {/* Index / Grid: the chosen one in full ink, the other faint until hovered. */}
+        <span
+          className="flex items-baseline gap-2.5"
+          role="group"
+          aria-label="View"
+        >
+          {(["index", "grid"] as const).map((option, index) => (
+            <span key={option} className="flex items-baseline gap-2.5">
+              {index > 0 ? (
+                <span aria-hidden="true" className="text-ink/25">
+                  /
+                </span>
+              ) : null}
+              <button
+                type="button"
+                onClick={() => choose(option)}
+                aria-pressed={view === option}
+                className={cn(
+                  "relative cursor-pointer py-2 uppercase transition-colors duration-300",
+                  view === option
+                    ? "text-ink after:absolute after:inset-x-0 after:bottom-0.5 after:h-px after:bg-current"
+                    : "text-ink/40 hover:text-ink/75",
+                )}
+              >
+                {option}
+              </button>
+            </span>
+          ))}
+        </span>
+      </div>
+
+      {view === "grid" ? (
+        <ul
+          key="grid"
+          className="page-enter mt-8 grid grid-cols-2 gap-x-3 gap-y-10 md:mt-12 md:grid-cols-3 md:gap-x-[2.5vw] md:gap-y-16 xl:grid-cols-4"
+        >
+          {galleries.map((gallery, index) => {
+            const second = gallery.rotation?.[0];
+            return (
+              <li key={gallery.slug}>
+                <Link href={galleryHref(gallery.slug)} className="group block">
+                  {/* Each cover at its own shape, so the whole photograph shows. */}
+                  <span
+                    className="relative block overflow-hidden bg-ink/5"
+                    style={{ aspectRatio: `1 / ${gallery.coverRatio ?? 1.5}` }}
+                  >
+                    <Image
+                      src={gallery.cover}
+                      alt=""
+                      fill
+                      quality={90}
+                      priority={index < 4}
+                      sizes="(min-width: 1280px) 23vw, (min-width: 768px) 31vw, 48vw"
+                      className="object-cover"
+                    />
+                    {/* The second photo fades in whole over a paper ground, never trimmed to fit. */}
+                    {second ? (
+                      <span className="absolute inset-0 hidden bg-canvas opacity-0 transition-opacity duration-[1.2s] ease-[cubic-bezier(0.33,1,0.68,1)] pointer-fine:block pointer-fine:group-hover:opacity-100">
+                        <Image
+                          src={second}
+                          alt=""
+                          fill
+                          quality={90}
+                          sizes="(min-width: 1280px) 23vw, (min-width: 768px) 31vw, 48vw"
+                          className="object-contain"
+                        />
+                      </span>
+                    ) : null}
+                  </span>
+                  <span className="mt-3 flex items-baseline gap-3 md:mt-4">
+                    <span className="font-brand-sub text-[0.625rem] font-medium tracking-[0.18em] text-ink/40 tabular-nums">
+                      {String(index + 1).padStart(2, "0")}
+                    </span>
+                    <span className="min-w-0 font-display text-lg leading-tight md:text-2xl">
+                      {gallery.title}
+                    </span>
+                  </span>
+                  <span className="mt-1.5 flex flex-wrap items-baseline gap-x-2 pl-[calc(0.625rem*2+0.75rem)] md:pl-[calc(0.625rem*2+0.75rem)]">
+                    <span className="font-brand-sub text-[0.5625rem] font-medium tracking-[0.2em] text-ink/50 uppercase md:text-[0.625rem]">
+                      {withItalics(placeOf(gallery), SERIF_ITALIC_IN_CAPS)}
+                    </span>
+                    {gallery.featured ? (
+                      <span className="font-display text-sm leading-none text-ink/55 italic">
+                        {placeOf(gallery) ? (
+                          <span aria-hidden="true" className="mr-2 text-ink/25">
+                            &middot;
+                          </span>
+                        ) : null}
+                        <span className="sr-only">featured in </span>
+                        {gallery.featured.publication}
+                      </span>
+                    ) : null}
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <ul
+          key="index"
+          className="page-enter group/list mt-8 md:mt-12"
+          onMouseLeave={() => setActive(null)}
+        >
+          {galleries.map((gallery, index) => (
+            <li
+              key={gallery.slug}
+              onMouseEnter={() => setActive(gallery.slug)}
+              className="border-t border-ink/15 transition-opacity duration-500 last:border-b pointer-fine:group-has-[li:hover]/list:opacity-30 pointer-fine:hover:!opacity-100"
             >
-              <span className="w-6 shrink-0 font-brand-sub text-[0.625rem] font-medium tracking-[0.18em] text-ink/40 tabular-nums md:w-10 md:text-xs">
-                {String(index + 1).padStart(2, "0")}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block font-display text-[2rem] leading-[1.05] md:text-6xl lg:text-7xl">
-                  {gallery.title}
+              <Link
+                href={galleryHref(gallery.slug)}
+                className="flex items-center gap-4 py-4 md:gap-8 md:py-6"
+              >
+                <span className="w-6 shrink-0 font-brand-sub text-[0.625rem] font-medium tracking-[0.18em] text-ink/40 tabular-nums md:w-10 md:text-xs">
+                  {String(index + 1).padStart(2, "0")}
                 </span>
-                <span className="mt-2 block font-brand-sub text-[0.625rem] font-medium tracking-[0.2em] text-ink/50 uppercase md:hidden">
-                  {placeOf(gallery)}
+                <span className="min-w-0 flex-1">
+                  <span className="block font-display text-[2rem] leading-[1.05] md:text-6xl lg:text-7xl">
+                    {gallery.title}
+                    {gallery.featured ? (
+                      <span className="ml-5 hidden align-[0.35em] font-display text-xl leading-none text-ink/55 italic md:inline-block">
+                        <span className="sr-only">, featured in </span>
+                        {gallery.featured.publication}
+                      </span>
+                    ) : null}
+                  </span>
+                  {/* Phones: the place, and beside it where the wedding was published. */}
+                  <span className="mt-2 flex items-baseline gap-2.5 md:hidden">
+                    <span className="font-brand-sub text-[0.625rem] font-medium tracking-[0.2em] text-ink/50 uppercase">
+                      {withItalics(placeOf(gallery), SERIF_ITALIC_IN_CAPS)}
+                    </span>
+                    {gallery.featured ? (
+                      <span className="font-display text-sm leading-none text-ink/55 italic">
+                        {placeOf(gallery) ? (
+                          <span
+                            aria-hidden="true"
+                            className="mr-2.5 text-ink/25"
+                          >
+                            &middot;
+                          </span>
+                        ) : null}
+                        {gallery.featured.publication}
+                      </span>
+                    ) : null}
+                  </span>
                 </span>
-              </span>
-              <span className="hidden font-brand-sub text-xs font-medium tracking-[0.22em] text-ink/50 uppercase md:block">
-                {placeOf(gallery)}
-              </span>
-              <span className="relative aspect-[3/4] w-14 shrink-0 overflow-hidden md:hidden">
-                <Image
-                  src={gallery.cover}
-                  alt=""
-                  fill
-                  sizes="112px"
-                  className="object-cover object-top"
-                />
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
+                <span className="hidden font-brand-sub text-xs font-medium tracking-[0.22em] text-ink/50 uppercase md:block">
+                  {withItalics(placeOf(gallery), SERIF_ITALIC_IN_CAPS)}
+                </span>
+                <span
+                  className="relative w-14 shrink-0 overflow-hidden md:hidden"
+                  style={{ aspectRatio: `1 / ${gallery.coverRatio ?? 1.5}` }}
+                >
+                  <Image
+                    src={gallery.cover}
+                    alt=""
+                    fill
+                    sizes="112px"
+                    className="object-cover object-top"
+                  />
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
 
       <div
         ref={previewRef}
@@ -109,16 +290,19 @@ export default function PortfolioIndex({
       >
         <div
           className={cn(
-            "relative -mt-[11rem] ml-10 aspect-[3/4] w-[16.5rem] overflow-hidden transition-[opacity,scale] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] lg:w-[19rem]",
+            "relative -mt-[11rem] ml-10 w-[16.5rem] overflow-hidden transition-[opacity,scale] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] lg:w-[19rem]",
             active ? "scale-100 opacity-100" : "scale-90 opacity-0",
           )}
+          // Every photo is shown at its own shape (a magazine cover with its masthead), never trimmed.
+          style={{ aspectRatio: `1 / ${previewRatio(galleries, active)}` }}
         >
           {galleries.map((gallery) => (
             <Image
               key={gallery.slug}
-              src={gallery.cover}
+              src={gallery.featured?.cover ?? gallery.cover}
               alt=""
               fill
+              quality={90}
               sizes="320px"
               className={cn(
                 "object-cover object-top transition-opacity duration-500",

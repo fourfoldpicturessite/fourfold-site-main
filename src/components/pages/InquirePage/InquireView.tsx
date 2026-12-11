@@ -2,21 +2,17 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import {
-  useActionState,
-  useEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from "react";
-import { sendInquiry } from "@/lib/inquiry-actions";
+import { useActionState, useEffect, useState } from "react";
+import Feather from "@/components/common/Feather";
+import Reveal from "@/components/common/Reveal";
 import RollingWord from "@/components/common/RollingWord";
-import {
-  CONTACT_DETAILS,
-  GALLERIES,
-  ROUTES,
-  SOCIAL_LINKS,
-} from "@/lib/constants";
+import { sendInquiry } from "@/lib/inquiry-actions";
+import { ROUTES } from "@/lib/constants";
+import { phoneHref, whatsappHref } from "@/lib/site-settings";
+import { useSiteSettings } from "@/components/layout/SiteSettingsProvider";
+import type { FaqPhoto } from "@/lib/faq";
+import { captionOf, drawInquirePhotos } from "@/lib/inquire";
+import type { InquireContent } from "@/lib/page-content";
 import {
   INQUIRY_OPTIONS,
   validateInquiry,
@@ -31,183 +27,425 @@ import InquireFaq from "./InquireFaq";
 import { Field, FieldError, LEGEND, Pills, TextArea } from "./InquireFields";
 import InquirePhone from "./InquirePhone";
 
-/** The first six portfolio couples; the photo panel turns through them evenly down the page. */
-const COUPLES = GALLERIES.slice(0, 6);
+/** Each chapter's title: the first word upright, the rest in italics. */
+const CHAPTERS = [
+  ["About", "you"],
+  ["Your", "celebration"],
+  ["Your", "story"],
+] as const;
 
-/** Where each cover's faces sit, so edge-to-edge crops trim sky and floor instead of heads. */
-const FOCUS: Record<string, string> = {
-  "sharon-ishan": "50% 45%",
-  "sofia-harshil": "50% 20%",
-  "sharanya-vinay": "50% 0%",
-  "nabeiha-zuber": "50% 15%",
-  "shivanee-rajat": "50% 55%",
-  "inayat-jasdeep": "50% 25%",
-};
-const focusOf = (slug: string) => FOCUS[slug] ?? "50% 30%";
+/** Photographs drawn per visit: three for the opening, four for the panel, one for the thanks. */
+const OPENING = [0, 1, 2];
+const PANEL = [3, 4, 5, 6];
+const THANKS = 7;
 
-const CHAPTERS = ["About you", "Your celebration", "Your story"] as const;
-
-const DETAIL_LABEL =
-  "mb-2 block font-logo-sub text-[0.625rem] leading-none tracking-[0.18em] text-ink/40 uppercase md:text-[0.6875rem]";
+const LABEL =
+  "font-brand-sub text-[0.625rem] leading-none font-medium tracking-[0.24em] uppercase md:text-[0.6875rem]";
 const DETAIL_VALUE =
-  "font-logo text-base leading-snug font-bold tracking-[-0.01em] bg-[linear-gradient(currentColor,currentColor)] bg-[length:0%_1px] bg-left-bottom bg-no-repeat transition-[background-size] duration-500 ease-[cubic-bezier(0.65,0,0.35,1)] hover:bg-[length:100%_1px] focus-visible:bg-[length:100%_1px] md:text-lg";
+  "font-display text-xl leading-snug italic bg-[linear-gradient(currentColor,currentColor)] bg-[length:0%_1px] bg-left-bottom bg-no-repeat transition-[background-size] duration-500 ease-[cubic-bezier(0.65,0,0.35,1)] hover:bg-[length:100%_1px] focus-visible:bg-[length:100%_1px] md:text-2xl";
+const DEVELOP =
+  "transition-[filter,opacity] duration-[1400ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none";
+const DEVELOPED = "opacity-100 [filter:blur(0px)_brightness(1)_saturate(1)]";
+const UNDEVELOPED =
+  "opacity-60 [filter:blur(16px)_brightness(1.7)_saturate(0.1)]";
 
 const INITIAL: InquiryState = { status: "idle" };
 
-const desktopQuery = () => window.matchMedia("(min-width: 48rem)");
-const subscribeDesktop = (onChange: () => void) => {
-  const query = desktopQuery();
-  query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
-};
+/**
+ * A photograph shown whole at its own proportions, developing in from a pale blur once it is in
+ * view and loaded. Until the visit's draw arrives it holds its place as a quiet tone.
+ */
+function DevelopPhoto({
+  photo,
+  sizes,
+  delay = 0,
+  priority,
+  caption,
+  className,
+}: {
+  photo: FaqPhoto | undefined;
+  sizes: string;
+  delay?: number;
+  priority?: boolean;
+  caption?: boolean;
+  className?: string;
+}) {
+  const [ref, inView] = useReveal<HTMLElement>(0.15);
+  const [loaded, setLoaded] = useState<string | null>(null);
+  const developed = Boolean(photo && inView && loaded === photo.src);
+  return (
+    <figure ref={ref} className={className}>
+      <div
+        className="relative w-full overflow-hidden bg-ink/[0.06]"
+        style={{ aspectRatio: `1800 / ${photo?.height ?? 2523}` }}
+      >
+        {photo ? (
+          <Image
+            src={photo.src}
+            alt={captionOf(photo)}
+            fill
+            quality={90}
+            priority={priority}
+            sizes={sizes}
+            onLoad={() => setLoaded(photo.src)}
+            style={{ transitionDelay: `${delay}ms` }}
+            className={cn(
+              "object-cover",
+              DEVELOP,
+              developed ? DEVELOPED : UNDEVELOPED,
+            )}
+          />
+        ) : null}
+      </div>
+      {caption ? (
+        <figcaption className={cn(LABEL, "mt-3 min-h-[1em] text-ink/45")}>
+          {photo ? captionOf(photo) : null}
+        </figcaption>
+      ) : null}
+    </figure>
+  );
+}
 
 /**
- * Desktop only: a full-height photo beside the form that wipes to the next couple as the page
- * scrolls. It tracks scroll itself so the form never re-renders while you read.
+ * The opening: "Begin with hello." beside three couples' photographs set loosely like prints on
+ * a table, with the Fourfold feather drifting large and faint behind the words.
  */
-function PhotoPanel({
-  contentRef,
+function Opening({
+  photos,
+  content,
 }: {
-  contentRef: React.RefObject<HTMLDivElement | null>;
+  photos: readonly (FaqPhoto | undefined)[];
+  content: InquireContent;
 }) {
-  const [photo, setPhoto] = useState({ active: 0, previous: -1 });
-  // Phones never see this panel, so they never download its six photos.
-  const desktop = useSyncExternalStore(
-    subscribeDesktop,
-    () => desktopQuery().matches,
-    () => false,
-  );
-
-  useEffect(() => {
-    const content = contentRef.current;
-    if (!content) return;
-    let frame = 0;
-    const update = () => {
-      frame = 0;
-      const { top, height } = content.getBoundingClientRect();
-      const range = height - window.innerHeight;
-      const progress =
-        range > 0 ? Math.min(Math.max(-top / range, 0), 0.9999) : 0;
-      const next = Math.floor(progress * COUPLES.length);
-      setPhoto((current) =>
-        current.active === next
-          ? current
-          : { active: next, previous: current.active },
-      );
-    };
-    const onScroll = () => {
-      if (!frame) frame = requestAnimationFrame(update);
-    };
-    update();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
-    };
-  }, [contentRef]);
-
-  const couple = COUPLES[photo.active];
   return (
-    <div className="relative hidden h-svh overflow-hidden bg-ink md:sticky md:top-0 md:block">
-      <div className="absolute inset-0">
-        {desktop &&
-          COUPLES.map(({ slug, cover }, index) => (
-            <Image
-              key={slug}
-              src={cover}
-              alt=""
-              fill
-              quality={90}
-              sizes="50vw"
-              // All six load upfront so a turn never waits on the network mid-scroll.
-              loading="eager"
-              fetchPriority={index === 0 ? "high" : "low"}
-              style={{ objectPosition: focusOf(slug) }}
-              data-active={index === photo.active ? "" : undefined}
-              data-previous={index === photo.previous ? "" : undefined}
-              className="z-0 scale-[1.15] object-cover transition-[clip-path,scale] duration-[1400ms,2600ms] ease-[cubic-bezier(0.76,0,0.24,1)] will-change-[clip-path,scale] [clip-path:inset(100%_0_0_0)] data-active:z-[2] data-active:scale-100 data-active:[clip-path:inset(0)] data-previous:z-[1] data-previous:scale-100 data-previous:[clip-path:inset(0)]"
-            />
+    <header className="relative overflow-hidden px-4 pt-32 pb-16 md:grid md:min-h-svh md:grid-cols-12 md:items-center md:gap-x-[2vw] md:px-[5vw] md:pt-[16svh] md:pr-24 md:pb-[10svh]">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute top-[6%] left-[-30%] w-[120vw] text-ink opacity-[0.05] md:top-[8%] md:left-[-14%] md:w-[62vw]"
+      >
+        <Feather className="block w-full animate-[feather-sway_14s_ease-in-out_infinite_alternate] motion-reduce:animate-none" />
+      </div>
+
+      <div className="relative md:col-span-6">
+        <p className={cn(LABEL, "text-ink/50")}>Inquire</p>
+        <h1 className="mt-7 font-display text-[16vw] leading-[0.95] tracking-[-0.015em] md:mt-10 md:text-[min(8vw,16svh)]">
+          {[content.headingTop, content.headingItalic].map((line, index) => (
+            <span key={line} className="block overflow-hidden pb-[0.1em]">
+              <span
+                data-inquire-line
+                className={cn("block", index === 1 && "italic md:pl-[6vw]")}
+                style={{ "--i": index } as React.CSSProperties}
+              >
+                {line}
+              </span>
+            </span>
           ))}
-      </div>
-      <div className="absolute inset-x-0 bottom-0 z-[3] h-48 bg-gradient-to-t from-black/45 to-transparent" />
-      <div className="absolute bottom-10 left-5 z-[3] flex items-baseline gap-4 text-paper">
-        <span className="block overflow-hidden font-logo text-sm leading-none font-bold tabular-nums">
-          <span
-            key={photo.active}
-            className="block animate-[inquire-count_900ms_cubic-bezier(0.16,1,0.3,1)_both]"
+        </h1>
+        <Reveal delay={300}>
+          <p className="mt-8 max-w-md font-display text-xl leading-snug text-ink/70 md:mt-10 md:text-2xl">
+            {content.intro}
+          </p>
+        </Reveal>
+        <Reveal delay={420}>
+          <a
+            href="#inquiry"
+            className={cn(
+              LABEL,
+              "group mt-10 inline-flex items-center gap-3 border-b border-ink/40 pb-1.5 text-ink transition-colors hover:border-ink md:mt-12 md:text-xs",
+            )}
           >
-            0{photo.active + 1}
-          </span>
-        </span>
-        <span className="block overflow-hidden">
-          <span
-            key={couple.slug}
-            className="block animate-[inquire-count_900ms_cubic-bezier(0.16,1,0.3,1)_80ms_both] font-logo-sub text-xs leading-none tracking-[0.14em] uppercase opacity-80"
-          >
-            {couple.title}
-          </span>
-        </span>
+            Start your inquiry
+            <span
+              aria-hidden="true"
+              className="transition-transform duration-500 group-hover:translate-y-1"
+            >
+              &darr;
+            </span>
+          </a>
+        </Reveal>
       </div>
-    </div>
+
+      {/* Three prints: one tall on the right, one lower on the left, one small tucked above. */}
+      <div className="relative mt-14 md:col-span-6 md:mt-0">
+        <div className="relative ml-auto w-[68%] md:w-[60%]">
+          <DevelopPhoto
+            photo={photos[0]}
+            priority
+            caption
+            sizes="(min-width: 768px) 28vw, 68vw"
+          />
+        </div>
+        <div className="absolute bottom-[14%] left-0 w-[42%] md:bottom-[18%] md:w-[38%]">
+          <DevelopPhoto
+            photo={photos[1]}
+            delay={260}
+            sizes="(min-width: 768px) 18vw, 42vw"
+          />
+        </div>
+        <div className="absolute top-[-6%] left-[10%] w-[26%] md:top-[-4%] md:left-[14%] md:w-[22%]">
+          <DevelopPhoto
+            photo={photos[2]}
+            delay={520}
+            sizes="(min-width: 768px) 11vw, 26vw"
+          />
+        </div>
+      </div>
+    </header>
   );
 }
 
-/** Phones: each chapter opens on a photo that wipes in as it scrolls into view. */
-function ChapterPhoto({ couple }: { couple: (typeof COUPLES)[number] }) {
-  const [ref, visible] = useReveal<HTMLDivElement>(0.25);
-  return (
-    <div
-      ref={ref}
-      className="relative -mx-3 mt-6 aspect-[4/5] overflow-hidden md:hidden"
-    >
-      <Image
-        src={couple.cover}
-        alt=""
-        fill
-        quality={90}
-        sizes="100vw"
-        style={{ objectPosition: focusOf(couple.slug) }}
-        className={cn(
-          "object-cover transition-[clip-path,scale] duration-[1400ms,2400ms] ease-[cubic-bezier(0.76,0,0.24,1)]",
-          visible
-            ? "scale-100 [clip-path:inset(0)]"
-            : "scale-110 [clip-path:inset(100%_0_0_0)]",
-        )}
-      />
-    </div>
+/** A short letter from Gaurav and Priyanka, signed with the feather, and every way to reach them. */
+function Note({ content }: { content: InquireContent }) {
+  const settings = useSiteSettings();
+  const instagram = settings.socialLinks.find(
+    ({ name }) => name.toLowerCase() === "instagram",
   );
-}
+  const [signRef, signed] = useReveal<HTMLParagraphElement>(0.6);
 
-/** A numbered form chapter that fades up as it scrolls in; phones get its couple's photo up top. */
-function Chapter({
-  index,
-  children,
-}: {
-  index: number;
-  children: React.ReactNode;
-}) {
-  const [ref, visible] = useReveal<HTMLElement>(0.08);
+  const details = [
+    {
+      label: "Email",
+      value: settings.email,
+      href: `mailto:${settings.email}`,
+    },
+    {
+      label: "Phone",
+      value: settings.phone,
+      href: phoneHref(settings.phone),
+    },
+    {
+      label: "WhatsApp",
+      value: "Message us",
+      href: whatsappHref(settings),
+      external: true,
+    },
+    ...(instagram
+      ? [
+          {
+            label: "Instagram",
+            value: "Follow along",
+            href: instagram.href,
+            external: true,
+          },
+        ]
+      : []),
+  ];
+
   return (
     <section
-      ref={ref}
-      className={cn(
-        "relative border-t border-ink/15 pt-8 transition-[opacity,translate] duration-1000 ease-[cubic-bezier(0.16,1,0.3,1)] has-[[data-open]]:z-10 md:pt-10",
-        index > 0 && "mt-12 md:mt-16",
-        visible ? "translate-y-0 opacity-100" : "translate-y-8 opacity-0",
-      )}
+      aria-label="A note from us"
+      className="bg-[#101010] px-4 py-20 text-paper md:px-[5vw] md:py-[16svh] md:pr-24"
     >
-      <p className={LEGEND}>
-        0{index + 1} &mdash; {CHAPTERS[index]}
-      </p>
-      <ChapterPhoto couple={COUPLES[index * 2 + 1]} />
-      {children}
+      <div className="md:grid md:grid-cols-12 md:items-center md:gap-x-[2vw]">
+        <Reveal className="md:col-span-4">
+          <div className="relative aspect-[4/5] overflow-hidden">
+            <Image
+              src={content.foundersPhoto}
+              alt="Gaurav and Priyanka Shukla"
+              fill
+              quality={90}
+              sizes="(min-width: 768px) 30vw, 100vw"
+              className="object-cover"
+            />
+          </div>
+          <p className={cn(LABEL, "mt-3 text-paper/45")}>{content.signature}</p>
+        </Reveal>
+
+        <div className="mt-14 md:col-span-7 md:col-start-6 md:mt-0">
+          <Reveal>
+            <p className={cn(LABEL, "text-paper/50")}>A note from us</p>
+          </Reveal>
+          <Reveal delay={120}>
+            <h2 className="mt-7 font-display text-[10vw] leading-[1.05] tracking-[-0.01em] md:mt-9 md:text-[min(4.2vw,8svh)]">
+              {content.noteHeadingTop}
+              <br />
+              <span className="italic">{content.noteHeadingItalic}</span>
+            </h2>
+          </Reveal>
+          <Reveal delay={240}>
+            <p className="mt-8 max-w-xl font-display text-lg leading-relaxed text-paper/70 md:mt-10 md:text-xl md:leading-relaxed">
+              {content.noteBody}
+            </p>
+          </Reveal>
+          {/* The signature writes itself in as it arrives, the feather lifting from the last stroke. */}
+          <p
+            ref={signRef}
+            className="mt-10 flex items-end gap-3 font-display text-3xl italic md:mt-12 md:text-4xl"
+          >
+            <span
+              className={cn(
+                "transition-[clip-path] duration-[1800ms] ease-[cubic-bezier(0.65,0,0.35,1)] motion-reduce:transition-none",
+                signed
+                  ? "[clip-path:inset(0_0_0_0)]"
+                  : "[clip-path:inset(0_100%_0_0)]",
+              )}
+            >
+              {content.signature}
+            </span>
+            <Feather
+              className={cn(
+                "mb-[0.55em] w-[1.3em] transition-[opacity,translate,rotate] delay-[1400ms] duration-[1400ms] ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none",
+                signed
+                  ? "translate-0 rotate-0 opacity-100"
+                  : "-translate-x-3 translate-y-2 -rotate-12 opacity-0",
+              )}
+            />
+          </p>
+
+          <dl className="mt-14 grid grid-cols-2 gap-x-6 gap-y-8 border-t border-paper/15 pt-10 md:mt-16 md:gap-x-[3vw]">
+            {details.map(({ label, value, href, external }, index) => (
+              <Reveal key={label} delay={index * 100}>
+                <dt className={cn(LABEL, "text-paper/40")}>{label}</dt>
+                <dd className="mt-3">
+                  <a
+                    href={href}
+                    {...(external
+                      ? { target: "_blank", rel: "noopener noreferrer" }
+                      : {})}
+                    className={cn(
+                      DETAIL_VALUE,
+                      label === "Email" && "break-all",
+                    )}
+                  >
+                    {value}
+                  </a>
+                </dd>
+              </Reveal>
+            ))}
+          </dl>
+        </div>
+      </div>
     </section>
   );
 }
 
-function ThankYou({ onClose }: { onClose: () => void }) {
+/**
+ * Desktop: a full-height photograph held beside the form, shown whole. It develops into the next
+ * couple as each chapter arrives, and three small feathers fill in as the chapters pass.
+ */
+function Panel({
+  photos,
+  active,
+}: {
+  photos: readonly (FaqPhoto | undefined)[];
+  active: number;
+}) {
+  const shown = photos[active];
+  return (
+    <div className="relative hidden md:block">
+      <div className="sticky top-0 h-svh overflow-hidden bg-[#101010]">
+        {photos.map((photo, index) =>
+          photo ? (
+            <figure
+              key={photo.src}
+              aria-hidden={index !== active}
+              className={cn(
+                "absolute inset-0 transition-[opacity,filter,scale] duration-[1400ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+                index === active
+                  ? "scale-100 opacity-100 [filter:blur(0px)_brightness(1)]"
+                  : "scale-[1.04] opacity-0 [filter:blur(14px)_brightness(1.4)]",
+              )}
+            >
+              <Image
+                src={photo.src}
+                alt={captionOf(photo)}
+                fill
+                quality={90}
+                sizes="50vw"
+                className="object-contain"
+              />
+            </figure>
+          ) : null,
+        )}
+        <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-black/45 to-transparent" />
+        <div className="absolute inset-x-6 bottom-6 flex items-end justify-between gap-6 text-white">
+          <div className="flex items-end gap-2" aria-hidden="true">
+            {CHAPTERS.map((_, index) => (
+              <Feather
+                key={index}
+                className={cn(
+                  "w-6 transition-[opacity,translate] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]",
+                  index <= active ? "opacity-100" : "translate-y-1 opacity-25",
+                )}
+              />
+            ))}
+          </div>
+          <p className={cn(LABEL, "text-right")}>
+            {shown ? captionOf(shown) : null}
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Phones: each chapter opens on its photograph, full width and whole. */
+function InlinePhoto({ photo }: { photo: FaqPhoto | undefined }) {
+  return (
+    <div className="-mx-4 mt-8 md:hidden">
+      <DevelopPhoto photo={photo} sizes="100vw" />
+      {photo ? (
+        <p className={cn(LABEL, "mt-3 px-4 text-ink/45")}>{captionOf(photo)}</p>
+      ) : null}
+    </div>
+  );
+}
+
+/** A form chapter: a small feather and its number, the title set large, then its fields. */
+function Chapter({
+  index,
+  photo,
+  children,
+}: {
+  index: number;
+  photo: FaqPhoto | undefined;
+  children: React.ReactNode;
+}) {
+  const [ref, visible] = useReveal<HTMLDivElement>(0.08);
+  const [first, rest] = CHAPTERS[index];
+  return (
+    <section
+      data-inquire-marker={index}
+      aria-labelledby={`chapter-${index}`}
+      className={cn(
+        "relative has-[[data-open]]:z-10",
+        index > 0 && "mt-20 md:mt-[14svh]",
+      )}
+    >
+      <InlinePhoto photo={photo} />
+      <div
+        ref={ref}
+        className={cn(
+          "pt-10 transition-[opacity,translate] duration-1000 ease-[cubic-bezier(0.16,1,0.3,1)] md:pt-0",
+          visible ? "translate-y-0 opacity-100" : "translate-y-8 opacity-0",
+        )}
+      >
+        <p className={cn(LEGEND, "flex items-center gap-3")}>
+          <Feather className="w-5 text-ink/60" />0{index + 1} / 03
+        </p>
+        <h2
+          id={`chapter-${index}`}
+          className="mt-5 font-display text-[12vw] leading-[1.02] tracking-[-0.01em] md:mt-6 md:text-[min(4.4vw,8.5svh)]"
+        >
+          {first} <span className="italic">{rest}</span>
+        </h2>
+        <div className="mt-6 border-t border-ink/15 md:mt-8">{children}</div>
+      </div>
+    </section>
+  );
+}
+
+function ThankYou({
+  photo,
+  onClose,
+  thanksMessage,
+  signature,
+}: {
+  photo: FaqPhoto | undefined;
+  onClose: () => void;
+  thanksMessage: string;
+  signature: string;
+}) {
   useEffect(() => {
     pauseScroll();
     return () => resumeScroll();
@@ -218,36 +456,45 @@ function ThankYou({ onClose }: { onClose: () => void }) {
       role="dialog"
       aria-modal="true"
       aria-label="Inquiry sent"
-      className="fixed inset-0 z-[45] grid animate-[inquire-thanks-in_1200ms_cubic-bezier(0.76,0,0.24,1)_both] bg-canvas text-ink md:grid-cols-2"
+      className="fixed inset-0 z-[45] grid animate-[inquire-thanks-in_1200ms_cubic-bezier(0.76,0,0.24,1)_both] bg-canvas text-ink md:grid-cols-[min(calc(100svh*1800/2523),50vw)_minmax(0,1fr)]"
     >
-      <div className="relative hidden md:block">
-        <Image
-          src={COUPLES[4].cover}
-          alt=""
-          fill
-          quality={90}
-          sizes="50vw"
-          style={{ objectPosition: focusOf(COUPLES[4].slug) }}
-          className="object-cover"
-        />
+      <div className="relative hidden bg-[#101010] md:block">
+        {photo ? (
+          <Image
+            src={photo.src}
+            alt={captionOf(photo)}
+            fill
+            quality={90}
+            sizes="50vw"
+            className="object-contain"
+          />
+        ) : null}
       </div>
-      <div className="flex flex-col justify-center px-3 pr-10 md:px-[5vw] md:pr-24">
-        <p className={LEGEND}>Inquiry received</p>
-        <h2 className="mt-6 font-display text-[3.5rem] leading-[0.95] md:text-[min(7vw,12svh)]">
+      <div className="relative flex flex-col justify-center overflow-hidden px-4 pr-10 md:px-[5vw] md:pr-24">
+        <Feather className="pointer-events-none absolute top-[10%] right-[-20%] w-[70vw] animate-[feather-sway_14s_ease-in-out_infinite_alternate] text-ink opacity-[0.05] motion-reduce:animate-none md:right-[-10%] md:w-[38vw]" />
+        <p className={cn(LABEL, "relative text-ink/50")}>Inquiry received</p>
+        <h2 className="relative mt-7 font-display text-[16vw] leading-[0.95] md:text-[min(7vw,12svh)]">
           Thank <em className="italic">you.</em>
         </h2>
-        <p className="mt-6 max-w-md font-display text-xl leading-snug text-ink/75 md:text-2xl">
-          Your story is in our inbox. We&rsquo;ll write back within 24 hours.
+        <p className="relative mt-8 max-w-md font-display text-xl leading-snug text-ink/70 md:text-2xl">
+          {thanksMessage}
         </p>
-        <div className="mt-12 flex flex-wrap items-center gap-x-10 gap-y-5 font-logo text-sm font-bold tracking-[0.04em] uppercase">
+        <p className="relative mt-8 flex items-end gap-2.5 font-display text-2xl italic md:text-3xl">
+          {signature}
+          <Feather className="mb-[0.5em] w-[1.2em]" />
+        </p>
+        <div className="relative mt-12 flex flex-wrap items-center gap-x-10 gap-y-5">
           <Link
             href={ROUTES.HOME}
-            className="group inline-flex items-center gap-3 border-b border-ink pb-2"
+            className={cn(
+              LABEL,
+              "group inline-flex items-center gap-3 border-b border-ink/40 pb-1.5 transition-colors hover:border-ink md:text-xs",
+            )}
           >
             See the portfolio
             <span
               aria-hidden="true"
-              className="transition-transform duration-500 group-hover:translate-x-1.5"
+              className="transition-transform duration-500 group-hover:translate-x-1"
             >
               &rarr;
             </span>
@@ -255,7 +502,10 @@ function ThankYou({ onClose }: { onClose: () => void }) {
           <button
             type="button"
             onClick={onClose}
-            className="cursor-pointer text-ink/50 uppercase transition-colors hover:text-ink"
+            className={cn(
+              LABEL,
+              "cursor-pointer text-ink/50 transition-colors hover:text-ink md:text-xs",
+            )}
           >
             Close
           </button>
@@ -265,17 +515,48 @@ function ThankYou({ onClose }: { onClose: () => void }) {
   );
 }
 
-export default function InquireView() {
+/**
+ * Inquire: an opening set beside three couples' prints; a note from Gaurav and Priyanka with every
+ * way to reach them; then the form in three chapters beside a photograph that changes as they
+ * pass, the feather marking each one; and the questions couples ask before they write.
+ */
+export default function InquireView({ content }: { content: InquireContent }) {
   const [state, formAction, pending] = useActionState(sendInquiry, INITIAL);
   const [thanksClosed, setThanksClosed] = useState<InquiryState | null>(null);
-  const contentRef = useRef<HTMLDivElement>(null);
-
-  const phoneDigits = CONTACT_DETAILS.phone.replace(/[^\d]/g, "");
-  const instagram = SOCIAL_LINKS.find(({ name }) => name === "Instagram");
   const showThanks = state.status === "sent" && thanksClosed !== state;
   const [errors, setErrors] = useState<InquiryErrors>({});
   const hasErrors = Object.keys(errors).length > 0;
   const lenis = useLenis();
+
+  // A fresh draw of couples for each visit, made in the browser so first paint matches the server.
+  const [photos, setPhotos] = useState<readonly FaqPhoto[]>([]);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the random draw must wait for the browser
+    setPhotos(drawInquirePhotos(THANKS + 1, content.photos));
+  }, [content.photos]);
+  const pick = (indices: number[]) => indices.map((index) => photos[index]);
+
+  // The panel follows whichever chapter (then the questions) crosses the middle of the screen.
+  const [active, setActive] = useState(0);
+  useEffect(() => {
+    const markers = [
+      ...document.querySelectorAll<HTMLElement>("[data-inquire-marker]"),
+    ];
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const index = Number(
+            (entry.target as HTMLElement).dataset.inquireMarker,
+          );
+          if (index >= 0) setActive(index);
+        }
+      },
+      { rootMargin: "-50% 0px -50% 0px" },
+    );
+    markers.forEach((node) => observer.observe(node));
+    return () => observer.disconnect();
+  }, []);
 
   // Checked here first so a slip never reaches the server, which would clear everything typed.
   const onSubmit = (event: React.FormEvent<HTMLFormElement>) => {
@@ -302,222 +583,174 @@ export default function InquireView() {
     });
   };
 
+  const panel = pick(PANEL);
+
   return (
-    <div className="md:grid md:grid-cols-2">
-      <PhotoPanel contentRef={contentRef} />
+    <article className="bg-canvas text-ink">
+      <Opening photos={pick(OPENING)} content={content} />
+      <Note content={content} />
 
-      {/* Right padding keeps everything clear of the fixed MENU and CONTACT labels. */}
       <div
-        ref={contentRef}
-        className="px-3 pt-32 pr-10 pb-24 md:px-[5vw] md:pt-40 md:pr-24 md:pb-32"
+        id="inquiry"
+        className="scroll-mt-0 md:grid md:grid-cols-[min(calc(100svh*1800/2523),50vw)_minmax(0,1fr)]"
       >
-        <header>
-          <p className={LEGEND}>Inquire</p>
-          <h1 className="mt-6 font-display text-[3.5rem] leading-[0.95] md:text-[min(6.5vw,12svh)]">
-            {["Begin with", "hello."].map((line, index) => (
-              <span key={line} className="block overflow-hidden pb-[0.1em]">
-                <span
-                  data-inquire-line
-                  className={cn("block", index === 1 && "italic")}
-                  style={{ "--i": index } as React.CSSProperties}
-                >
-                  {line}
-                </span>
-              </span>
-            ))}
-          </h1>
-          <p className="mt-8 max-w-md font-display text-xl leading-snug text-ink/75 md:text-2xl">
-            Every wedding we photograph begins with a conversation. Tell us
-            about the two of you, your people and your plans.
-          </p>
+        <Panel photos={panel} active={active} />
 
-          <div className="mt-12 grid grid-cols-2 gap-x-6 gap-y-7 md:mt-14">
-            <div className="col-span-2 sm:col-span-1">
-              <span className={DETAIL_LABEL}>Email</span>
-              <a
-                href={`mailto:${CONTACT_DETAILS.email}`}
-                className={cn(DETAIL_VALUE, "break-all")}
-              >
-                {CONTACT_DETAILS.email}
-              </a>
-            </div>
-            <div className="col-span-2 sm:col-span-1">
-              <span className={DETAIL_LABEL}>Phone</span>
-              <a href={`tel:+${phoneDigits}`} className={DETAIL_VALUE}>
-                {CONTACT_DETAILS.phone}
-              </a>
-            </div>
-            <div>
-              <span className={DETAIL_LABEL}>WhatsApp</span>
-              <a
-                href={`https://wa.me/${phoneDigits}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={DETAIL_VALUE}
-              >
-                Message us
-              </a>
-            </div>
-            {instagram && (
-              <div>
-                <span className={DETAIL_LABEL}>Instagram</span>
-                <a
-                  href={instagram.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={DETAIL_VALUE}
-                >
-                  Follow along
-                </a>
+        {/* Right padding keeps everything clear of the fixed MENU and CONTACT labels. */}
+        <div className="px-4 pt-10 pb-24 md:px-[5vw] md:pt-[18svh] md:pr-24 md:pb-32">
+          <form
+            action={formAction}
+            noValidate
+            onSubmit={onSubmit}
+            onChange={clearError}
+          >
+            {/* Hidden from people; bots that fill it are quietly ignored. */}
+            <input
+              type="text"
+              name="company"
+              tabIndex={-1}
+              autoComplete="off"
+              aria-hidden="true"
+              className="absolute -left-[9999px] size-px opacity-0"
+            />
+
+            <Chapter index={0} photo={panel[0]}>
+              <div className="mt-6 grid gap-x-6 gap-y-6 lg:grid-cols-2">
+                <Field
+                  name="name"
+                  label="Your names"
+                  required
+                  autoComplete="name"
+                  className="lg:col-span-2"
+                  error={errors.name}
+                />
+                <Field
+                  name="email"
+                  label="Email"
+                  type="email"
+                  required
+                  autoComplete="email"
+                  error={errors.email}
+                />
+                <InquirePhone error={errors.phone} />
+                <Field
+                  name="location"
+                  label="Where do you live?"
+                  autoComplete="address-level2"
+                  className="lg:col-span-2"
+                />
               </div>
-            )}
-          </div>
-          <p className="mt-10 font-display text-lg text-ink/60 italic">
-            We reply within 24 hours.
-          </p>
-        </header>
+              <div className="mt-10">
+                <Pills
+                  name="role"
+                  legend="You are the"
+                  options={INQUIRY_OPTIONS.role}
+                />
+              </div>
+            </Chapter>
 
-        <form
-          action={formAction}
-          noValidate
-          onSubmit={onSubmit}
-          onChange={clearError}
-          className="mt-14 md:mt-20"
-        >
-          {/* Hidden from people; bots that fill it are quietly ignored. */}
-          <input
-            type="text"
-            name="company"
-            tabIndex={-1}
-            autoComplete="off"
-            aria-hidden="true"
-            className="absolute -left-[9999px] size-px opacity-0"
-          />
+            <Chapter index={1} photo={panel[1]}>
+              <div className="mt-8 space-y-10">
+                <Pills
+                  name="eventType"
+                  legend="Celebration"
+                  options={INQUIRY_OPTIONS.eventType}
+                />
+                <InquireDates />
+                <Field name="venue" label="Venue & city" />
+                <Pills
+                  name="coverage"
+                  legend="Coverage"
+                  options={INQUIRY_OPTIONS.coverage}
+                />
+              </div>
+            </Chapter>
 
-          <Chapter index={0}>
-            <div className="mt-6 grid gap-x-6 gap-y-6 lg:grid-cols-2">
-              <Field
-                name="name"
-                label="Your names"
-                required
-                autoComplete="name"
-                className="lg:col-span-2"
-                error={errors.name}
-              />
-              <Field
-                name="email"
-                label="Email"
-                type="email"
-                required
-                autoComplete="email"
-                error={errors.email}
-              />
-              <InquirePhone error={errors.phone} />
-              <Field
-                name="location"
-                label="Where do you live?"
-                autoComplete="address-level2"
-                className="lg:col-span-2"
-              />
-            </div>
-            <div className="mt-10">
-              <Pills
-                name="role"
-                legend="You are the"
-                options={INQUIRY_OPTIONS.role}
-              />
-            </div>
-          </Chapter>
-
-          <Chapter index={1}>
-            <div className="mt-8 space-y-10">
-              <Pills
-                name="eventType"
-                legend="Celebration"
-                options={INQUIRY_OPTIONS.eventType}
-              />
-              <InquireDates />
-              <Field name="venue" label="Venue & city" />
-              <Pills
-                name="coverage"
-                legend="Coverage"
-                options={INQUIRY_OPTIONS.coverage}
-              />
-            </div>
-          </Chapter>
-
-          <Chapter index={2}>
-            <div className="mt-8 space-y-10">
-              <TextArea name="message" label="Tell us about you two" />
-              <Pills
-                name="heardFrom"
-                legend="How did you find us?"
-                options={INQUIRY_OPTIONS.heardFrom}
-              />
-              <Field name="instagram" label="Your Instagram (optional)" />
-              <div>
-                <label className="flex cursor-pointer items-start gap-3 text-sm leading-relaxed text-ink/60">
-                  <input
-                    type="checkbox"
-                    name="consent"
-                    aria-required
-                    aria-invalid={Boolean(errors.consent)}
-                    aria-describedby="consent-error"
-                    className="mt-1 size-4 shrink-0 cursor-pointer accent-ink aria-invalid:outline-1 aria-invalid:outline-offset-2 aria-invalid:outline-red-800"
-                  />
-                  <span>
-                    I agree to my details being stored so the studio can reply
-                    to this inquiry, as described in the{" "}
-                    <Link
-                      href={ROUTES.PRIVACY}
-                      className="underline underline-offset-2"
-                    >
-                      privacy policy
-                    </Link>
-                    .
-                  </span>
-                </label>
-                <div className="pl-7">
-                  <FieldError id="consent-error" error={errors.consent} />
+            <Chapter index={2} photo={panel[2]}>
+              <div className="mt-8 space-y-10">
+                <TextArea name="message" label="Tell us about you two" />
+                <Pills
+                  name="heardFrom"
+                  legend="How did you find us?"
+                  options={INQUIRY_OPTIONS.heardFrom}
+                />
+                <Field name="instagram" label="Your Instagram (optional)" />
+                <div>
+                  <label className="flex cursor-pointer items-start gap-3 text-sm leading-relaxed text-ink/60">
+                    <input
+                      type="checkbox"
+                      name="consent"
+                      aria-required
+                      aria-invalid={Boolean(errors.consent)}
+                      aria-describedby="consent-error"
+                      className="mt-1 size-4 shrink-0 cursor-pointer accent-ink aria-invalid:outline-1 aria-invalid:outline-offset-2 aria-invalid:outline-red-800"
+                    />
+                    <span>
+                      I agree to my details being stored so the studio can reply
+                      to this inquiry, as described in the{" "}
+                      <Link
+                        href={ROUTES.PRIVACY}
+                        className="underline underline-offset-2"
+                      >
+                        privacy policy
+                      </Link>
+                      .
+                    </span>
+                  </label>
+                  <div className="pl-7">
+                    <FieldError id="consent-error" error={errors.consent} />
+                  </div>
                 </div>
               </div>
-            </div>
 
-            <button
-              type="submit"
-              disabled={pending}
-              className="group mt-14 flex w-full cursor-pointer items-center justify-between border-y border-ink py-6 font-logo text-[2rem] leading-none font-bold tracking-[-0.03em] uppercase disabled:cursor-wait md:mt-16 md:py-8 md:text-5xl"
-            >
-              <span className="sr-only">
-                {pending ? "Sending" : "Send inquiry"}
-              </span>
-              <span className="block overflow-hidden py-[0.1em]">
-                <RollingWord text={pending ? "Sending…" : "Send inquiry"} />
-              </span>
-              <span
-                aria-hidden="true"
-                className={cn(
-                  "transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-2",
-                  pending && "animate-pulse",
-                )}
+              {/* Send: the feather lifts away on hover, and keeps drifting while it sends. */}
+              <button
+                type="submit"
+                disabled={pending}
+                className="group mt-14 flex w-full cursor-pointer items-center justify-between border-y border-ink py-6 font-display text-[2.6rem] leading-none tracking-[-0.01em] disabled:cursor-wait md:mt-16 md:py-8 md:text-[min(4.4vw,8svh)]"
               >
-                &rarr;
-              </span>
-            </button>
-            <p aria-live="polite" className="mt-4 min-h-6 text-sm text-red-800">
-              {hasErrors
-                ? "A few details need another look above."
-                : state.status === "error"
-                  ? state.message
-                  : ""}
-            </p>
-          </Chapter>
-        </form>
+                <span className="sr-only">
+                  {pending ? "Sending" : "Send inquiry"}
+                </span>
+                <span className="block overflow-hidden py-[0.12em] italic">
+                  <RollingWord text={pending ? "Sending…" : "Send inquiry"} />
+                </span>
+                <Feather
+                  className={cn(
+                    "w-[1.1em] transition-[translate,rotate] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-2 group-hover:-translate-y-2 group-hover:-rotate-12",
+                    pending &&
+                      "animate-[feather-sway_1.6s_ease-in-out_infinite_alternate]",
+                  )}
+                />
+              </button>
+              <p
+                aria-live="polite"
+                className="mt-4 min-h-6 text-sm text-red-800"
+              >
+                {hasErrors
+                  ? "A few details need another look above."
+                  : state.status === "error"
+                    ? state.message
+                    : ""}
+              </p>
+            </Chapter>
+          </form>
 
-        <InquireFaq />
+          <div data-inquire-marker={3}>
+            <InlinePhoto photo={panel[3]} />
+            <InquireFaq questions={content.questions} />
+          </div>
+        </div>
       </div>
 
-      {showThanks && <ThankYou onClose={() => setThanksClosed(state)} />}
-    </div>
+      {showThanks && (
+        <ThankYou
+          photo={photos[THANKS]}
+          onClose={() => setThanksClosed(state)}
+          thanksMessage={content.thanksMessage}
+          signature={content.signature}
+        />
+      )}
+    </article>
   );
 }

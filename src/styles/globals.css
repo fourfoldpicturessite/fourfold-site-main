@@ -59,20 +59,9 @@
   transition: transform 1600ms cubic-bezier(0.76, 0, 0.24, 1);
 }
 
-/*
- * Couple galleries (html[data-gallery], set by GalleryView) rest the name at top centre and hide
- * the scrollbar, since the page reads sideways.
- */
+/* Couple stories (html[data-gallery], set by GalleryView) rest the name at top centre. */
 html[data-gallery] [data-intro-logo] {
   --logo-x: calc(50vw - var(--intro-pad-x) - 50%);
-}
-
-html[data-gallery] {
-  scrollbar-width: none;
-}
-
-html[data-gallery]::-webkit-scrollbar {
-  display: none;
 }
 
 @media (min-width: 48rem) {
@@ -88,18 +77,66 @@ html[data-gallery]::-webkit-scrollbar {
   }
 }
 
-/* Inner pages: stacked logo holds centre, then glides to the corner. */
-html:not([data-brand="spread"]):not([data-intro]) [data-intro-logo],
-html:not([data-brand="spread"])[data-intro="reveal"] [data-intro-logo] {
-  transform: translate(
-      calc(50vw - var(--intro-pad-x) - 50%),
-      calc(50vh - var(--intro-pad-y) - 50%)
-    )
-    scale(var(--intro-scale));
+/*
+ * Inner pages: the stacked mark develops letter by letter in the centre of the paper (as the home
+ * page does), then dissolves as the paper lifts, while the corner logo develops in its own place.
+ * Nothing travels across the screen.
+ */
+.intro-mark {
+  display: none;
 }
 
+html:not([data-brand="spread"]) .intro-mark {
+  display: flex;
+}
+
+.intro-mark [data-mark-letter] {
+  animation: letter-develop 1100ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--i) * 70ms + 150ms);
+}
+
+.intro-mark [data-mark-feather] {
+  animation: mark-feather 1400ms cubic-bezier(0.22, 1, 0.36, 1) 900ms both;
+}
+
+@keyframes mark-feather {
+  from {
+    opacity: 0;
+    filter: blur(8px);
+    transform: translate(-0.15em, 0.15em) rotate(-8deg);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: none;
+  }
+}
+
+.intro-mark > * {
+  transition:
+    opacity 700ms cubic-bezier(0.33, 1, 0.68, 1),
+    filter 700ms cubic-bezier(0.33, 1, 0.68, 1),
+    scale 900ms cubic-bezier(0.33, 1, 0.68, 1);
+}
+
+html[data-intro="reveal"] .intro-mark > *,
+html[data-intro="play"] .intro-mark > * {
+  opacity: 0;
+  filter: blur(10px);
+  scale: 1.04;
+}
+
+html:not([data-brand="spread"]):not([data-intro]) [data-intro-logo] {
+  opacity: 0;
+  filter: blur(10px);
+}
+
+html:not([data-brand="spread"])[data-intro="reveal"] [data-intro-logo],
 html:not([data-brand="spread"])[data-intro="play"] [data-intro-logo] {
-  transition: transform 1800ms cubic-bezier(0.76, 0, 0.24, 1);
+  transition:
+    opacity 1200ms cubic-bezier(0.22, 1, 0.36, 1) 350ms,
+    filter 1200ms cubic-bezier(0.22, 1, 0.36, 1) 350ms,
+    transform 1600ms cubic-bezier(0.76, 0, 0.24, 1);
 }
 
 /*
@@ -173,10 +210,28 @@ html[data-brand="spread"][data-intro="play"] [data-intro-pictures] {
   transition: transform 1700ms cubic-bezier(0.76, 0, 0.24, 1) !important;
 }
 
-/* Each letter of both words comes out of a soft blur in turn. */
+/*
+ * Both words come out of a soft blur as one smooth wave: PICTURES starts just after Fourfold
+ * rather than after its last letter, the letters follow each other closely, and the blur is light
+ * enough to draw smoothly. Every letter is settled well before the photographs rise.
+ */
 html[data-brand="spread"]:not([data-intro="done"]) [data-intro-letter] {
-  animation: letter-develop 1100ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  animation-delay: calc(var(--i) * 75ms + 200ms);
+  animation: brand-letter-develop 1200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--i) * 65ms + 200ms);
+  will-change: opacity, filter, transform;
+}
+
+@keyframes brand-letter-develop {
+  from {
+    opacity: 0;
+    filter: blur(8px);
+    transform: translateY(0.1em) scale(1.05);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: none;
+  }
 }
 
 @keyframes letter-develop {
@@ -258,19 +313,26 @@ html[data-intro="play"] [data-intro-from] {
  * the cover unveils upward as it settles from a slight zoom, while the names rise line by line.
  */
 [data-gallery-cover] {
-  clip-path: inset(100% 0 0 0);
-  transition: clip-path 1600ms cubic-bezier(0.76, 0, 0.24, 1);
+  opacity: 0;
+  filter: blur(18px) brightness(1.15) saturate(0.6);
+  transition:
+    opacity 1400ms cubic-bezier(0.33, 1, 0.68, 1),
+    filter 2200ms cubic-bezier(0.33, 1, 0.68, 1);
 }
 
 [data-gallery-cover] > * {
-  transform: scale(1.2);
+  transform: scale(1.06);
   transition: transform 2600ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-[data-gallery-line] {
-  transform: translateY(115%);
-  transition: transform 1400ms cubic-bezier(0.16, 1, 0.3, 1);
-  transition-delay: calc(var(--i) * 120ms + 450ms);
+/* The couple's names develop letter by letter, after the photograph has begun to. */
+[data-name-letter] {
+  opacity: 0;
+}
+
+[data-entered] [data-name-letter] {
+  animation: letter-develop 1100ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--i) * 70ms + 500ms);
 }
 
 [data-gallery-fade] {
@@ -293,7 +355,8 @@ html[data-intro="play"] [data-intro-from] {
  * so the cover is simply there rather than wiping in a second time.
  */
 html[data-cover-morph] [data-gallery-cover] {
-  clip-path: inset(0);
+  opacity: 1;
+  filter: none;
   transition: none;
 }
 
@@ -343,7 +406,8 @@ html[data-cover-morph] [data-gallery-cover] > * {
 }
 
 [data-entered] [data-gallery-cover] {
-  clip-path: inset(0);
+  opacity: 1;
+  filter: none;
 }
 
 [data-entered] [data-gallery-cover] > *,
@@ -354,61 +418,43 @@ html[data-cover-morph] [data-gallery-cover] > * {
   transform: none;
 }
 
-/* Gallery photos fade in once decoded rather than popping in mid-scroll. */
-[data-gallery-photo] {
+/*
+ * Story photographs develop as they arrive, like a print in the tray: from a soft, pale blur into
+ * the photograph. Waits for both the scroll (data-inview) and the decoded image (data-loaded).
+ */
+[data-story-photo] > img {
   opacity: 0;
-  transition: opacity 900ms cubic-bezier(0.33, 1, 0.68, 1);
+  scale: 1.04;
+  filter: blur(10px) brightness(1.12) saturate(0.7);
+  transition:
+    opacity 1100ms cubic-bezier(0.33, 1, 0.68, 1),
+    scale 1800ms cubic-bezier(0.16, 1, 0.3, 1),
+    filter 1600ms cubic-bezier(0.33, 1, 0.68, 1);
 }
 
-[data-gallery-photo][data-loaded] {
+[data-story-photo][data-inview] > img[data-loaded] {
   opacity: 1;
-}
-
-/* Phones scroll the gallery vertically; each photo fades up from a gentle zoom as it arrives. */
-@media (max-width: 47.99rem) {
-  /* Every scroll settles with a screen or photo centred, like flicking through prints. */
-  html[data-gallery] {
-    scroll-snap-type: y mandatory;
-  }
-
-  [data-gallery-snap] {
-    scroll-snap-align: center;
-  }
-
-  [data-gallery-reveal] {
-    opacity: 0;
-    transition: opacity 700ms cubic-bezier(0.33, 1, 0.68, 1);
-  }
-
-  [data-gallery-reveal] > img {
-    scale: 1.05;
-    transition:
-      scale 1300ms cubic-bezier(0.16, 1, 0.3, 1),
-      opacity 700ms cubic-bezier(0.33, 1, 0.68, 1);
-  }
-
-  [data-gallery-reveal][data-inview] {
-    opacity: 1;
-  }
-
-  [data-gallery-reveal][data-inview] > img {
-    scale: 1;
-  }
+  scale: 1;
+  filter: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
   [data-intro-logo],
   [data-intro-pictures],
   .intro-overlay,
+  .intro-mark > *,
   [data-gallery-cover],
   [data-gallery-cover] > *,
   [data-gallery-edge],
   [data-gallery-line],
   [data-gallery-fade],
-  [data-gallery-photo],
-  [data-gallery-reveal],
-  [data-gallery-reveal] > img {
+  [data-story-photo] > img {
     transition: none !important;
+  }
+
+  [data-name-letter] {
+    animation: none !important;
+    opacity: 1;
   }
 }
 

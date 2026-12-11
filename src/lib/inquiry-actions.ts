@@ -7,6 +7,7 @@ import {
   type InquiryState,
 } from "@/lib/inquiry";
 import { buildInquiryEmailHtml } from "@/lib/inquiry-email";
+import { getSiteSettings } from "@/lib/site-content";
 
 const MAX_LENGTH = 5000;
 
@@ -40,8 +41,12 @@ export async function sendInquiry(
     values.phone = `${readField(formData, "phoneCode")} ${values.phone}`.trim();
   if (formData.get("datesUndecided")) values.dateFrom = DATES_UNDECIDED;
 
+  // Recipients come from the CMS ("Inquiries go to", else the contact email) unless the
+  // environment overrides them.
+  const settings = await getSiteSettings();
   const apiKey = process.env.RESEND_API_KEY;
-  const to = process.env.INQUIRY_TO_EMAIL;
+  const to =
+    process.env.INQUIRY_TO_EMAIL || settings.inquiryEmail || settings.email;
   const from = process.env.INQUIRY_FROM_EMAIL;
 
   if (!apiKey || !to || !from) {

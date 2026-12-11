@@ -1,4 +1,4 @@
-import type { CategoryId, Gallery, GalleryImage } from "@/lib/constants";
+import type { Gallery, GalleryImage } from "@/lib/constants";
 import { dataset, projectId } from "../env";
 import { urlForImage } from "./image";
 
@@ -19,14 +19,20 @@ export type SanityCouple = {
   subtitle?: string | null;
   venue?: string | null;
   city?: string | null;
-  placeBackground?: SanityImage | null;
-  order?: number | null;
-  categories?: string[] | null;
-  cover?: SanityImage | null;
+  addedAt?: string | null;
   covers?: SanityImage[] | null;
+  coverRatio?: number | null;
+  featured?: { publication?: string | null; cover?: SanityImage | null } | null;
   clips?: SanityClip[] | null;
   images?: SanityImage[] | null;
 };
+
+/** Pixel size, read from the asset id (image-<hash>-<w>x<h>-<ext>). */
+function sizeOf(image: SanityImage | null | undefined) {
+  const ref = image?.asset?._ref || image?.asset?._id || "";
+  const match = /-(\d+)x(\d+)-/.exec(ref);
+  return match ? { width: Number(match[1]), height: Number(match[2]) } : null;
+}
 
 function imageSrc(image: SanityImage | null | undefined, width = 1600) {
   if (!image?.asset) return null;
@@ -62,14 +68,12 @@ function fileUrl(clip: SanityClip) {
 /** Turns a Sanity couple document into the Gallery shape the site already uses. */
 export function mapCouple(doc: SanityCouple): Gallery | null {
   if (!doc.slug || !doc.title) return null;
-  const cover = imageSrc(doc.cover, 2000);
-  if (!cover) return null;
-
-  const placeBackground = imageSrc(doc.placeBackground, 2400) || undefined;
-
-  const covers = (doc.covers ?? [])
-    .map((image) => imageSrc(image, 1600))
+  // The first of the four cover photos is the main one; the rest take turns with it.
+  const stills = (doc.covers ?? [])
+    .map((image) => imageSrc(image, 2400))
     .filter((src): src is string => Boolean(src));
+  const [cover, ...rotation] = stills;
+  if (!cover) return null;
 
   const clips = (doc.clips ?? [])
     .map(fileUrl)
@@ -79,30 +83,36 @@ export function mapCouple(doc: SanityCouple): Gallery | null {
     .map(galleryImage)
     .filter((image): image is GalleryImage => Boolean(image));
 
-  const categories = (doc.categories ?? []).filter((id): id is CategoryId =>
-    [
-      "weddings",
-      "couples",
-      "bride",
-      "groom",
-      "details",
-      "black-white",
-      "destination",
-    ].includes(id),
-  );
+  const first = sizeOf(doc.covers?.[0]);
+  const coverRatio =
+    doc.coverRatio ?? (first ? first.height / first.width : undefined);
+
+  const magazine = doc.featured?.cover;
+  const magazineSize = sizeOf(magazine);
+  const featured = doc.featured?.publication
+    ? {
+        publication: doc.featured.publication,
+        cover: imageSrc(magazine, 1600) ?? undefined,
+        ratio: magazineSize
+          ? magazineSize.height / magazineSize.width
+          : undefined,
+      }
+    : undefined;
 
   return {
     slug: doc.slug,
     title: doc.title,
     subtitle: doc.subtitle || "The Wedding of",
-    venue: doc.venue || "Venue Name",
-    city: doc.city || "City",
-    placeBackground,
+    venue: doc.venue || "",
+    city: doc.city || "",
     cover,
-    covers: covers.length > 0 ? covers : [cover],
+    coverRatio,
+    coverShape: first ? first.height / first.width : undefined,
+    rotation,
     clips: clips.length > 0 ? clips : undefined,
     images,
-    categories,
+    categories: [],
+    featured,
   };
 }
 

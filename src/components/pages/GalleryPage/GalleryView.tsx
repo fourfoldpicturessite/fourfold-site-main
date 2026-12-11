@@ -7,55 +7,267 @@ import {
   useEffect,
   useRef,
   useState,
-  useSyncExternalStore,
   ViewTransition,
 } from "react";
 import { ROUTES, type Gallery, type GalleryImage } from "@/lib/constants";
 import { coverTransitionName, settleCoverMorph } from "@/lib/coverMorph";
-import { allowHorizontalGestures, useLenis } from "@/lib/lenis";
+import { useLenis } from "@/lib/lenis";
+import { useIdleAutoScroll } from "@/lib/useIdleAutoScroll";
+import { previousPathname } from "@/lib/visit-history";
+import {
+  SERIF_ITALIC_IN_CAPS,
+  withItalics,
+  withoutStars,
+} from "@/lib/withItalics";
 import { SIDE_LABEL } from "@/lib/sideLabel";
 import { cn } from "@/lib/utils";
+import { placeOf } from "../PortfolioPage/places";
 import GalleryLightbox from "./GalleryLightbox";
 import NextWedding from "./NextWedding";
 
-/** Seconds of no scrolling, swiping or key presses before the gallery starts drifting on its own. */
-const AUTOSCROLL_IDLE_MS = 5000;
-/** Auto-scroll drift speed in pixels per second. */
-const AUTOSCROLL_SPEED = 60;
-/** Time for auto-scroll to ease up to full speed so it never lurches into motion. */
-const AUTOSCROLL_RAMP_MS = 1200;
+const SMALL_CAPS =
+  "font-brand-sub text-[0.625rem] leading-none font-medium tracking-[0.22em] uppercase md:text-[0.6875rem]";
 
-const INTERACTION_EVENTS = [
-  "wheel",
-  "touchstart",
-  "touchmove",
-  "pointerdown",
-  "keydown",
+const imageNumber = (index: number) => String(index + 1).padStart(2, "0");
+const isWide = ({ width, height }: GalleryImage) => width > height;
+
+type Placed = { image: GalleryImage; index: number };
+/**
+ * One beat of the story. wide: a landscape across the page. hero: one portrait, the full height of
+ * the screen. pair: two side by side, the second set lower. asym: one large and one small, like a
+ * magazine spread. trio: three across, the middle one set lower. No photograph is left alone on an
+ * empty page: the screen always holds a full beat.
+ */
+type Row = {
+  kind: "wide" | "hero" | "pair" | "asym" | "trio";
+  photos: Placed[];
+  flip: boolean;
+};
+
+/** The rhythm portraits follow, repeated; landscapes always take a beat of their own. */
+const RHYTHM = [
+  "hero",
+  "pair",
+  "asym",
+  "trio",
+  "pair",
+  "asym",
+  "trio",
 ] as const;
+const NEEDS = { hero: 1, pair: 2, asym: 2, trio: 3 } as const;
 
-/** Matches Tailwind's `md`: sideways gallery from here up, a plain vertical scroll below. */
-const DESKTOP_QUERY = "(min-width: 48rem)";
-
-function subscribeDesktop(onChange: () => void) {
-  const query = window.matchMedia(DESKTOP_QUERY);
-  query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
+/** How many portraits follow in a row from `from`, before a landscape or the end. */
+function portraitsAhead(images: readonly GalleryImage[], from: number) {
+  let count = 0;
+  while (images[from + count] && !isWide(images[from + count])) count += 1;
+  return count;
 }
 
-function useIsDesktop() {
-  return useSyncExternalStore(
-    subscribeDesktop,
-    () => window.matchMedia(DESKTOP_QUERY).matches,
-    () => true,
+function compose(images: readonly GalleryImage[]): Row[] {
+  const rows: Row[] = [];
+  let i = 0;
+  let beat = 0;
+  while (i < images.length) {
+    if (isWide(images[i])) {
+      rows.push({
+        kind: "wide",
+        photos: [{ image: images[i], index: i }],
+        flip: false,
+      });
+      i += 1;
+      continue;
+    }
+    let kind: Row["kind"] = RHYTHM[beat % RHYTHM.length];
+    // Not enough portraits before the next landscape: fall back to the beat that fits.
+    const ahead = portraitsAhead(images, i);
+    if (NEEDS[kind] > ahead) kind = ahead >= 2 ? "pair" : "hero";
+    const count = NEEDS[kind];
+    rows.push({
+      kind,
+      photos: images
+        .slice(i, i + count)
+        .map((image, k) => ({ image, index: i + k })),
+      flip: beat % 2 === 1,
+    });
+    i += count;
+    beat += 1;
+  }
+  return rows;
+}
+
+/** The name sized to fill its half of the opening without running into the photograph. */
+function nameSize(first: string, second: string) {
+  // Phones put "& " before the second name; desktop sets the "&" on the photograph instead.
+  const phone = Math.max(first.length, second.length + 2);
+  const desk = Math.max(first.length, second.length);
+  return {
+    phone: `${Math.min(17, 92 / (phone * 0.5)).toFixed(2)}vw`,
+    desk: `${Math.min(9.5, 27 / (desk * 0.5)).toFixed(2)}vw`,
+  };
+}
+
+function Photo({
+  placed,
+  title,
+  sizes,
+  className,
+  style,
+}: {
+  placed: Placed;
+  title: string;
+  sizes: string;
+  className?: string;
+  style?: React.CSSProperties;
+}) {
+  const { image, index } = placed;
+  return (
+    <figure
+      data-story-photo={index}
+      className={cn("relative overflow-hidden bg-ink/[0.04]", className)}
+      // Sized by its own shape, so the whole frame always shows: never cropped.
+      style={
+        {
+          aspectRatio: `${image.width} / ${image.height}`,
+          "--r": image.width / image.height,
+          ...style,
+        } as React.CSSProperties
+      }
+    >
+      <Image
+        src={image.src}
+        alt={`${title}, photograph ${index + 1}`}
+        fill
+        quality={90}
+        sizes={sizes}
+        onLoad={(event) => {
+          event.currentTarget.dataset.loaded = "";
+        }}
+        className="object-cover"
+      />
+    </figure>
   );
 }
 
-const imageNumber = (index: number) => String(index + 1).padStart(2, "0");
+function StoryRow({ row, title }: { row: Row; title: string }) {
+  const [a, b] = row.photos;
+  switch (row.kind) {
+    case "wide":
+      return (
+        <Photo
+          placed={a}
+          title={title}
+          sizes="(min-width: 768px) 88vw, 100vw"
+          // Never taller than the screen, so the whole photograph is always seen at once.
+          className="w-full md:mx-auto md:w-[min(88vw,calc(88svh*var(--r)))]"
+        />
+      );
+    case "hero":
+      return (
+        <Photo
+          placed={a}
+          title={title}
+          sizes="(min-width: 768px) 66vh, 100vw"
+          className="w-full md:mx-auto md:w-[calc(92svh*var(--r))] md:max-w-[88vw]"
+        />
+      );
+    case "pair":
+      return (
+        <div className="grid grid-cols-2 items-start gap-2 px-3 md:flex md:justify-center md:gap-[2.5vw] md:px-0">
+          <Photo
+            placed={a}
+            title={title}
+            sizes="(min-width: 768px) 34vw, 50vw"
+            className="md:w-[min(34vw,calc(88svh*var(--r)))]"
+          />
+          <Photo
+            placed={b}
+            title={title}
+            sizes="(min-width: 768px) 34vw, 50vw"
+            className="mt-16 md:mt-[12vh] md:w-[min(34vw,calc(88svh*var(--r)))]"
+          />
+        </div>
+      );
+    case "asym":
+      return (
+        <div
+          className={cn(
+            "flex flex-col gap-3 md:items-end md:justify-center md:gap-[3vw]",
+            row.flip ? "md:flex-row-reverse" : "md:flex-row",
+          )}
+        >
+          <Photo
+            placed={a}
+            title={title}
+            sizes="(min-width: 768px) 48vw, 100vw"
+            className="w-full md:w-[min(48vw,calc(90svh*var(--r)))]"
+          />
+          <Photo
+            placed={b}
+            title={title}
+            sizes="(min-width: 768px) 30vw, 60vw"
+            className={cn(
+              "w-[60%] md:mb-[8vh] md:w-[min(30vw,calc(88svh*var(--r)))]",
+              row.flip ? "mr-3 ml-auto md:m-0" : "ml-3 md:m-0",
+            )}
+          />
+        </div>
+      );
+    case "trio":
+      return (
+        <div className="grid grid-cols-2 items-start gap-2 px-3 md:flex md:justify-center md:gap-[2vw] md:px-0">
+          <Photo
+            placed={a}
+            title={title}
+            sizes="(min-width: 768px) 28vw, 100vw"
+            className="col-span-2 md:w-[min(28vw,calc(88svh*var(--r)))]"
+          />
+          <Photo
+            placed={b}
+            title={title}
+            sizes="(min-width: 768px) 28vw, 50vw"
+            className="md:mt-[10vh] md:w-[min(28vw,calc(88svh*var(--r)))]"
+          />
+          <Photo
+            placed={row.photos[2]}
+            title={title}
+            sizes="(min-width: 768px) 28vw, 50vw"
+            className="mt-12 md:mt-0 md:w-[min(28vw,calc(88svh*var(--r)))]"
+          />
+        </div>
+      );
+  }
+}
 
-function imageSizes({ width, height }: GalleryImage) {
-  return width > height
-    ? "(min-width: 768px) 90vw, 100vw"
-    : "(min-width: 768px) 45vw, 100vw";
+/**
+ * A name that develops letter by letter out of a soft blur, as the Fourfold name does when the site
+ * opens. Each name starts beside the photograph and works outward.
+ */
+function Letters({
+  text,
+  fromEnd = false,
+}: {
+  text: string;
+  fromEnd?: boolean;
+}) {
+  const letters = Array.from(text);
+  return (
+    <span className="block">
+      {letters.map((letter, index) => (
+        <span
+          key={index}
+          data-name-letter
+          className="inline-block"
+          style={
+            {
+              "--i": fromEnd ? letters.length - 1 - index : index + 1,
+            } as React.CSSProperties
+          }
+        >
+          {letter}
+        </span>
+      ))}
+    </span>
+  );
 }
 
 export default function GalleryView({
@@ -66,20 +278,32 @@ export default function GalleryView({
   galleries: readonly Gallery[];
 }) {
   const sectionRef = useRef<HTMLElement>(null);
-  const trackRef = useRef<HTMLDivElement>(null);
-  const stripRef = useRef<HTMLDivElement>(null);
+  const openingRef = useRef<HTMLDivElement>(null);
+  const storyRef = useRef<HTMLDivElement>(null);
   const counterRef = useRef<HTMLSpanElement>(null);
   const shownRef = useRef(0);
-  const lenis = useLenis();
-  const isDesktop = useIsDesktop();
   const [lightboxAt, setLightboxAt] = useState<number | null>(null);
-  const [firstName, secondName] = gallery.title.split(" & ");
+  const lenis = useLenis();
+  // Left alone, the story drifts slowly down through the photographs and rests at the end.
+  useIdleAutoScroll(gallery.images.length > 0, { loop: false });
+  const [firstName, secondName = ""] = gallery.title.split(" & ");
+  const size = nameSize(firstName, secondName);
+  const nameStyle = {
+    "--name-phone": size.phone,
+    "--name-desk": size.desk,
+  } as React.CSSProperties;
   const position = galleries.findIndex(({ slug }) => slug === gallery.slug);
   const nextGallery = galleries[(position + 1) % galleries.length];
+  const rows = compose(gallery.images);
+  const total = gallery.images.length;
+  // A published wedding shows its magazine cover halfway through the story.
+  const pressAfter = gallery.featured?.cover ? Math.floor(rows.length / 2) : -1;
 
   const closeLightbox = useCallback((index: number) => {
     setLightboxAt(null);
-    const photo = stripRef.current?.children[index];
+    const photo = storyRef.current?.querySelector(
+      `[data-story-photo="${index}"]`,
+    );
     if (!photo) return;
     const { top, height } = photo.getBoundingClientRect();
     window.scrollTo({
@@ -88,59 +312,24 @@ export default function GalleryView({
     });
   }, []);
 
-  // Phones: tapping a photo opens it in the viewer; tapping the names or cover screen glides on to the next.
+  // Phones: tapping a photograph opens it full screen.
   const handleTap = (event: React.MouseEvent<HTMLElement>) => {
-    if (window.matchMedia(DESKTOP_QUERY).matches) return;
-    if ((event.target as HTMLElement).closest("a")) return;
-    const photo = (event.target as HTMLElement).closest(
-      "[data-gallery-reveal]",
+    if (window.matchMedia("(min-width: 48rem)").matches) return;
+    const photo = (event.target as HTMLElement).closest<HTMLElement>(
+      "[data-story-photo]",
     );
-    const photos = Array.from(stripRef.current?.children ?? []);
-    if (photo) setLightboxAt(photos.indexOf(photo));
-    else showNext();
-  };
-
-  // Native smooth scroll rather than Lenis, which would fight the CSS scroll snapping frame by frame.
-  const showNext = () => {
-    const targets = Array.from(
-      sectionRef.current?.querySelectorAll<HTMLElement>(
-        "[data-gallery-snap]",
-      ) ?? [],
-    );
-    const middle = window.innerHeight / 2;
-    const offsetFromMiddle = (element: HTMLElement) => {
-      const { top, height } = element.getBoundingClientRect();
-      return top + height / 2 - middle;
-    };
-    let current = 0;
-    targets.forEach((target, index) => {
-      if (
-        Math.abs(offsetFromMiddle(target)) <
-        Math.abs(offsetFromMiddle(targets[current]))
-      )
-        current = index;
-    });
-    const next = targets[current + 1];
-    if (!next) return;
-    const reducedMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-    window.scrollTo({
-      top: window.scrollY + offsetFromMiddle(next),
-      behavior: reducedMotion ? "instant" : "smooth",
-    });
+    if (photo) setLightboxAt(Number(photo.dataset.storyPhoto));
   };
 
   // Arrived through a cover morph: let it land before the cover's own entrance rules return.
   useEffect(() => settleCoverMorph(), []);
 
+  // Entrance: once the page is visible (after the intro on a fresh load), the opening unveils.
   useEffect(() => {
     const section = sectionRef.current;
     if (!section) return;
-
     const root = document.documentElement;
     root.dataset.gallery = "";
-
     let frame = 0;
     const enter = () => {
       frame = requestAnimationFrame(() => {
@@ -149,11 +338,9 @@ export default function GalleryView({
         });
       });
     };
-
     let introObserver: MutationObserver | undefined;
-    if (root.dataset.intro) {
-      enter();
-    } else {
+    if (root.dataset.intro) enter();
+    else {
       introObserver = new MutationObserver(() => {
         if (!root.dataset.intro) return;
         introObserver?.disconnect();
@@ -161,7 +348,6 @@ export default function GalleryView({
       });
       introObserver.observe(root, { attributeFilter: ["data-intro"] });
     }
-
     return () => {
       introObserver?.disconnect();
       cancelAnimationFrame(frame);
@@ -169,227 +355,153 @@ export default function GalleryView({
     };
   }, []);
 
+  // Desktop: the arrow keys step through the story one photograph at a time, each one glided to
+  // the middle of the screen. Above the first photograph, the next key starts the story.
   useEffect(() => {
-    const section = sectionRef.current;
-    const track = trackRef.current;
-    const strip = stripRef.current;
-    const number = counterRef.current;
-    if (!section || !track || !strip || !number) return;
+    const story = storyRef.current;
+    if (!story || lightboxAt !== null) return;
+    const photos = Array.from(
+      story.querySelectorAll<HTMLElement>("[data-story-photo]"),
+    );
+    if (!photos.length) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      const step =
+        event.key === "ArrowDown" || event.key === "ArrowRight"
+          ? 1
+          : event.key === "ArrowUp" || event.key === "ArrowLeft"
+            ? -1
+            : 0;
+      if (!step || event.metaKey || event.ctrlKey || event.altKey) return;
+      if (document.documentElement.dataset.menu !== undefined) return;
+      const target = event.target;
+      if (
+        target instanceof Element &&
+        target.closest("input, textarea, select, [contenteditable]")
+      )
+        return;
+      const firstTop = photos[0].getBoundingClientRect().top;
+      const beforeStory = firstTop > window.innerHeight * 0.6;
+      let next = beforeStory && step > 0 ? 0 : shownRef.current + step;
+      if (beforeStory && step < 0) return;
+      // Back past the first photograph returns to the opening.
+      if (next < 0) {
+        event.preventDefault();
+        if (lenis) lenis.scrollTo(0, { duration: 1.2 });
+        else window.scrollTo({ top: 0, behavior: "smooth" });
+        return;
+      }
+      next = Math.min(next, photos.length - 1);
+      event.preventDefault();
+      const { top, height } = photos[next].getBoundingClientRect();
+      const y = window.scrollY + top + height / 2 - window.innerHeight / 2;
+      if (lenis) lenis.scrollTo(y, { duration: 1.1 });
+      else window.scrollTo({ top: y, behavior: "smooth" });
+      shownRef.current = next;
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [lenis, lightboxAt]);
 
-    const root = document.documentElement;
+  // Scrolling away from the opening parts the names and draws the photograph closer; the counter
+  // follows whichever photograph is nearest the middle of the screen.
+  useEffect(() => {
+    const opening = openingRef.current;
+    const story = storyRef.current;
+    const counter = counterRef.current;
+    if (!opening || !story || !counter) return;
     const reducedMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;
-    const photos = Array.from(strip.children as HTMLCollectionOf<HTMLElement>);
-    let sectionTop = 0;
-    let maxOffset = 0;
+    const photos = Array.from(
+      story.querySelectorAll<HTMLElement>("[data-story-photo]"),
+    );
     let centers: number[] = [];
-
-    const currentScroll = () => (lenis ? lenis.scroll : window.scrollY);
-
     const measure = () => {
-      if (isDesktop) {
-        maxOffset = Math.max(track.scrollWidth - window.innerWidth, 0);
-        section.style.height = `${maxOffset + window.innerHeight}px`;
-      } else {
-        maxOffset = 0;
-        section.style.height = "";
-        track.style.transform = "";
-      }
-      sectionTop = section.getBoundingClientRect().top + window.scrollY;
-      centers = photos.map((photo) =>
-        isDesktop
-          ? photo.offsetLeft + photo.offsetWidth / 2
-          : photo.offsetTop + photo.offsetHeight / 2,
-      );
+      centers = photos.map((photo) => {
+        const { top, height } = photo.getBoundingClientRect();
+        return top + window.scrollY + height / 2;
+      });
     };
 
-    // The photo whose centre is nearest the middle of the screen is the current one.
-    const updateCounter = (middle: number) => {
+    let frame = 0;
+    const render = () => {
+      frame = 0;
+      const progress = Math.min(
+        Math.max(window.scrollY / window.innerHeight, 0),
+        1,
+      );
+      if (!reducedMotion)
+        opening.style.setProperty("--part", progress.toFixed(4));
+      const middle = window.scrollY + window.innerHeight / 2;
       let nearest = 0;
       centers.forEach((center, index) => {
         if (Math.abs(center - middle) < Math.abs(centers[nearest] - middle))
           nearest = index;
       });
-      if (nearest === shownRef.current) return;
-      const forward = nearest > shownRef.current;
-      shownRef.current = nearest;
-      rollCounter(imageNumber(nearest), forward);
-    };
-
-    // Follows the scroll: sideways on desktop (old number out left, new in from the right), upward on phones.
-    // Each roll always completes; scrolling on meanwhile makes the next roll jump straight to the latest number.
-    // Animates `translate` (not `transform`) so the motion stays in screen space despite the label's rotate-180.
-    let rolling = false;
-    let pending: { text: string; forward: boolean } | null = null;
-
-    const rollCounter = (text: string, forward: boolean) => {
-      if (reducedMotion) {
-        number.textContent = text;
-        return;
-      }
-      pending = { text, forward };
-      if (!rolling) playRoll();
-    };
-
-    const playRoll = async () => {
-      if (!pending) return;
-      const { text, forward } = pending;
-      pending = null;
-      if (text === number.textContent) return;
-      rolling = true;
-      const distance = isDesktop
-        ? number.offsetWidth * 0.7
-        : number.offsetHeight * 0.6;
-      const shift = distance * (forward ? 1 : -1);
-      const along = (px: number) => (isDesktop ? `${px}px 0` : `0 ${px}px`);
-      try {
-        const leave = number.animate(
-          [
-            { translate: "0 0", opacity: 1 },
-            { translate: along(-shift), opacity: 0 },
-          ],
-          {
-            duration: 260,
-            easing: "cubic-bezier(0.5, 0, 0.75, 0)",
-            fill: "forwards",
-          },
-        );
-        await leave.finished;
-        number.textContent = text;
-        const arrive = number.animate(
-          [
-            { translate: along(shift), opacity: 0 },
-            { translate: "0 0", opacity: 1 },
-          ],
-          { duration: 480, easing: "cubic-bezier(0.16, 1, 0.3, 1)" },
-        );
-        leave.cancel();
-        await arrive.finished;
-      } catch {
-        number.textContent = text;
-      }
-      rolling = false;
-      playRoll();
-    };
-
-    const render = () => {
-      if (isDesktop) {
-        const offset = Math.min(
-          Math.max(currentScroll() - sectionTop, 0),
-          maxOffset,
-        );
-        track.style.transform = `translate3d(${-offset}px, 0, 0)`;
-        updateCounter(offset + window.innerWidth / 2);
-      } else {
-        updateCounter(window.scrollY - sectionTop + window.innerHeight / 2);
+      if (nearest !== shownRef.current) {
+        shownRef.current = nearest;
+        counter.textContent = imageNumber(nearest);
       }
     };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(render);
+    };
 
+    // Each photograph develops as it arrives: from a soft, pale blur into the print.
+    const develop = new IntersectionObserver(
+      (entries) =>
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          (entry.target as HTMLElement).dataset.inview = "";
+          develop.unobserve(entry.target);
+        }),
+      { rootMargin: "0px 0px -10% 0px" },
+    );
+    photos.forEach((photo) => develop.observe(photo));
+
+    const resize = new ResizeObserver(() => {
+      measure();
+      schedule();
+    });
+    resize.observe(story);
     measure();
     render();
-
-    const resizeObserver = new ResizeObserver(() => {
-      measure();
-      render();
-    });
-    resizeObserver.observe(track);
-    window.addEventListener("resize", measure);
-
-    const unsubscribeScroll = isDesktop
-      ? lenis?.on("scroll", render)
-      : undefined;
-    if (!unsubscribeScroll)
-      window.addEventListener("scroll", render, { passive: true });
-
-    // Phones: each photo eases in as it scrolls into view.
-    const revealObserver = isDesktop
-      ? undefined
-      : new IntersectionObserver(
-          (entries) =>
-            entries.forEach((entry) => {
-              if (!entry.isIntersecting) return;
-              (entry.target as HTMLElement).dataset.inview = "";
-              revealObserver?.unobserve(entry.target);
-            }),
-          { rootMargin: "0px 0px 5% 0px" },
-        );
-    photos.forEach((photo) => revealObserver?.observe(photo));
-
-    const restoreGestures = isDesktop ? allowHorizontalGestures() : () => {};
-
-    let lastInteraction = performance.now();
-    const markInteraction = () => {
-      lastInteraction = performance.now();
-    };
-    if (isDesktop)
-      INTERACTION_EVENTS.forEach((type) =>
-        window.addEventListener(type, markInteraction, { passive: true }),
-      );
-
-    let frame = 0;
-    let previous = performance.now();
-    let ramp = 0;
-    let carry = 0;
-
-    const autoscroll = (now: number) => {
-      const elapsed = now - previous;
-      previous = now;
-
-      if (
-        root.dataset.intro !== "done" ||
-        section.dataset.entered === undefined
-      ) {
-        lastInteraction = now;
-      }
-
-      const scroll = currentScroll();
-      const inGallery =
-        scroll >= sectionTop - 1 && scroll < sectionTop + maxOffset - 1;
-      const idle = now - lastInteraction > AUTOSCROLL_IDLE_MS;
-
-      if (!reducedMotion && idle && inGallery) {
-        ramp = Math.min(ramp + elapsed / AUTOSCROLL_RAMP_MS, 1);
-        const step = ((AUTOSCROLL_SPEED * elapsed) / 1000) * ramp;
-        if (lenis) {
-          lenis.scrollTo(scroll + step, { immediate: true });
-        } else {
-          carry += step;
-          const whole = Math.floor(carry);
-          if (whole > 0) {
-            window.scrollBy(0, whole);
-            carry -= whole;
-          }
-        }
-      } else {
-        ramp = 0;
-      }
-
-      frame = requestAnimationFrame(autoscroll);
-    };
-    if (isDesktop) frame = requestAnimationFrame(autoscroll);
-
+    window.addEventListener("scroll", schedule, { passive: true });
     return () => {
       cancelAnimationFrame(frame);
-      resizeObserver.disconnect();
-      revealObserver?.disconnect();
-      window.removeEventListener("resize", measure);
-      unsubscribeScroll?.();
-      window.removeEventListener("scroll", render);
-      INTERACTION_EVENTS.forEach((type) =>
-        window.removeEventListener(type, markInteraction),
-      );
-      restoreGestures();
+      develop.disconnect();
+      resize.disconnect();
+      window.removeEventListener("scroll", schedule);
     };
-  }, [lenis, isDesktop]);
+  }, []);
+
+  const place = placeOf(gallery);
 
   return (
     <section ref={sectionRef} className="relative bg-canvas text-ink">
-      <h1 className="sr-only">{gallery.title}</h1>
+      <h1 className="sr-only">
+        {withoutStars(gallery.subtitle)} {gallery.title}
+      </h1>
+
+      {/* BACK and the photograph number rest on the left edge, as MENU and INQUIRE do on the right. */}
       <div className="pointer-events-none fixed top-6 left-3 z-50 text-paper mix-blend-difference md:left-5">
         <div data-gallery-edge>
           <Link
-            href={ROUTES.HOME}
+            href={ROUTES.PORTFOLIO}
+            onClick={(event) => {
+              // Came here from the home page or the index within this visit: step back through
+              // history, so that page returns at the exact spot. Otherwise open the index fresh.
+              const previous = previousPathname();
+              if (
+                (previous === ROUTES.HOME || previous === ROUTES.PORTFOLIO) &&
+                !event.metaKey &&
+                !event.ctrlKey &&
+                !event.shiftKey
+              ) {
+                event.preventDefault();
+                window.history.back();
+              }
+            }}
             className={cn(
               SIDE_LABEL,
               "block rotate-180 transition-opacity duration-300 hover:opacity-60 focus-visible:opacity-60",
@@ -399,119 +511,50 @@ export default function GalleryView({
           </Link>
         </div>
       </div>
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed bottom-16 left-3 z-50 text-paper mix-blend-difference md:bottom-12 md:left-5"
-      >
-        <div data-gallery-edge>
-          <span
-            ref={counterRef}
-            className={cn(
-              SIDE_LABEL,
-              "pointer-events-none block rotate-180 tabular-nums",
-            )}
+      {total > 0 && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed bottom-16 left-3 z-50 text-paper mix-blend-difference md:bottom-12 md:left-5"
+        >
+          <div
+            data-gallery-edge
+            className="flex flex-col items-center gap-3 md:gap-4"
           >
-            {imageNumber(0)}
-          </span>
-        </div>
-      </div>
-      {gallery.images.length > 0 && (
-        <div className="pointer-events-none fixed bottom-8 left-3 z-50 text-paper mix-blend-difference md:hidden">
-          <div data-gallery-edge>
-            <button
-              type="button"
-              onClick={() => setLightboxAt(shownRef.current)}
-              aria-label="View all photographs"
-              className="pointer-events-auto grid size-5 cursor-pointer grid-cols-3 gap-[3px] transition-opacity duration-300 active:opacity-60"
+            <span
+              className={cn(
+                SIDE_LABEL,
+                "pointer-events-none rotate-180 tabular-nums",
+              )}
             >
-              {Array.from({ length: 9 }, (_, i) => (
-                <span key={i} className="bg-current" />
-              ))}
-            </button>
+              <span ref={counterRef}>{imageNumber(0)}</span>
+            </span>
+            <span className="rotate-180 font-brand-sub text-[0.5625rem] font-medium tracking-[0.2em] tabular-nums [writing-mode:vertical-rl] md:text-[0.625rem]">
+              of {String(total).padStart(2, "0")}
+            </span>
           </div>
         </div>
       )}
-      <div className="md:sticky md:top-0 md:h-svh md:overflow-hidden">
-        <div
-          ref={trackRef}
-          onClick={handleTap}
-          className="flex flex-col md:h-full md:w-max md:flex-row md:items-center md:will-change-transform"
-        >
-          <div
-            data-gallery-snap
-            className="relative flex h-svh w-full shrink-0 flex-col items-center justify-center px-8 text-center md:h-full md:w-[50vw]"
-          >
-            <p
-              data-gallery-fade
-              style={{ "--i": 0 } as React.CSSProperties}
-              className="font-logo-sub text-[0.6875rem] leading-none tracking-[0.15em] uppercase md:text-xs"
-            >
-              {gallery.subtitle}
-            </p>
-            <p
-              aria-hidden="true"
-              className="mt-8 font-display text-6xl leading-[0.95] md:text-7xl lg:text-8xl"
-            >
-              <span className="-mx-[0.15em] -my-[0.1em] block overflow-hidden px-[0.15em] py-[0.1em]">
-                <span
-                  data-gallery-line
-                  className="block"
-                  style={{ "--i": 1 } as React.CSSProperties}
-                >
-                  {firstName}
-                  {secondName && (
-                    <span className="ml-3 align-middle text-3xl md:text-4xl">
-                      &amp;
-                    </span>
-                  )}
-                </span>
-              </span>
-              {secondName && (
-                <span className="-mx-[0.15em] -my-[0.1em] block overflow-hidden px-[0.15em] py-[0.1em]">
-                  <em
-                    data-gallery-line
-                    className="block italic"
-                    style={{ "--i": 2 } as React.CSSProperties}
-                  >
-                    {secondName}
-                  </em>
-                </span>
-              )}
-            </p>
-            <div
-              aria-hidden="true"
-              data-gallery-fade
-              style={{ "--i": 4 } as React.CSSProperties}
-              className="mt-14 flex flex-col items-center gap-4 md:hidden"
-            >
-              <span className="font-logo-sub text-[0.625rem] leading-none tracking-[0.2em] uppercase md:text-[0.6875rem]">
-                Scroll for more
-              </span>
-              <span className="relative block h-14 w-px bg-current/20 md:h-16">
-                <span
-                  data-scroll-cue
-                  className="absolute inset-0 [animation:scroll-cue_2.4s_cubic-bezier(0.65,0,0.35,1)_infinite] bg-current"
-                />
-              </span>
-            </div>
-            {/* Bottom-right corner is CONTACT's on phones, so the location centres there instead. */}
-            <p
-              data-gallery-fade
-              style={{ "--i": 3 } as React.CSSProperties}
-              className="absolute inset-x-0 bottom-8 flex flex-col items-center gap-1.5 md:inset-x-auto md:right-10 md:bottom-12 md:items-end"
-            >
-              <span className="font-logo text-sm leading-none font-bold tracking-[-0.01em] uppercase md:text-base">
-                {gallery.venue}
-              </span>
-              <span className="font-display text-base leading-none italic md:text-lg">
-                {gallery.city}
-              </span>
-            </p>
-          </div>
 
+      {/* The opening: the names either side of the cover, parting as the story begins. */}
+      <div
+        ref={openingRef}
+        className="relative flex min-h-svh flex-col items-center px-4 pt-24 pb-10 md:grid md:h-svh md:grid-cols-[1fr_auto_1fr] md:items-center md:gap-[2.5vw] md:px-[3vw] md:pt-16 md:pb-14"
+        style={{ "--part": 0 } as React.CSSProperties}
+      >
+        <p
+          aria-hidden="true"
+          style={nameStyle}
+          className="w-full text-center font-display text-[length:var(--name-phone)] leading-[0.92] md:translate-x-[calc(var(--part)*-6vw)] md:text-right md:text-[length:var(--name-desk)] md:opacity-[calc(1-var(--part)*0.7)]"
+        >
+          <Letters text={firstName} fromEnd />
+        </p>
+
+        <div className="relative order-2 mt-6 w-full md:order-none md:mt-0 md:w-auto">
           <div
-            data-gallery-snap
-            className="relative h-svh w-full shrink-0 overflow-hidden md:h-full md:w-[50vw]"
+            className="relative mx-auto w-full overflow-hidden md:h-[74svh] md:w-auto md:scale-[calc(1+var(--part)*0.06)]"
+            style={{
+              aspectRatio: `1 / ${gallery.coverShape ?? gallery.coverRatio ?? 4 / 3}`,
+            }}
           >
             {/* The home-page frame grows into this cover when a couple is opened from there. */}
             <ViewTransition
@@ -528,47 +571,126 @@ export default function GalleryView({
                     loading="eager"
                     fetchPriority="high"
                     quality={90}
-                    sizes="(min-width: 768px) 75vw, 150vw"
+                    sizes="(min-width: 768px) 60vh, 100vw"
                     className="object-cover object-top"
                   />
                 </div>
               </div>
             </ViewTransition>
           </div>
-
-          <div
-            ref={stripRef}
-            className="flex flex-col md:h-full md:shrink-0 md:flex-row md:items-center md:gap-[1.5vw] md:px-[4vw]"
+          {/* Desktop: the "&" rests on the photograph's lower edge, so both names stand evenly either side. */}
+          <span
+            aria-hidden="true"
+            data-gallery-fade
+            style={{ "--i": 7 } as React.CSSProperties}
+            className="absolute bottom-0 left-1/2 z-10 hidden size-[4.5rem] -translate-x-1/2 translate-y-1/2 items-center justify-center rounded-full bg-canvas font-display text-[2.25rem] leading-none text-ink italic md:flex lg:size-20 lg:text-[2.5rem]"
           >
-            {gallery.images.map((image, index) => (
-              <div
-                key={image.src}
-                data-gallery-reveal
-                data-gallery-snap
-                className="relative w-full shrink-0 overflow-hidden md:h-[82svh] md:w-auto"
-                style={{ aspectRatio: `${image.width} / ${image.height}` }}
-              >
-                <Image
-                  src={image.src}
-                  alt={`${gallery.title}, photograph ${index + 1}`}
-                  fill
-                  quality={90}
-                  sizes={imageSizes(image)}
-                  data-gallery-photo
-                  onLoad={(event) => {
-                    event.currentTarget.dataset.loaded = "";
-                  }}
-                  className="object-cover"
-                />
-              </div>
-            ))}
-          </div>
-
-          {nextGallery.slug !== gallery.slug && (
-            <NextWedding gallery={nextGallery} />
-          )}
+            <span className="-translate-y-[0.06em]">&amp;</span>
+          </span>
         </div>
+
+        <p
+          aria-hidden="true"
+          style={nameStyle}
+          className="w-full text-center font-display text-[length:var(--name-phone)] leading-[0.92] italic md:translate-x-[calc(var(--part)*6vw)] md:text-left md:text-[length:var(--name-desk)] md:opacity-[calc(1-var(--part)*0.7)]"
+        >
+          {secondName ? (
+            <span className="block">
+              <span
+                data-name-letter
+                style={{ "--i": 0 } as React.CSSProperties}
+                className="mr-[0.2em] inline-block text-[0.55em] not-italic md:hidden"
+              >
+                &amp;
+              </span>
+              <Letters text={secondName} />
+            </span>
+          ) : null}
+        </p>
+
+        {/* Where, and where it was published: one quiet line under the opening. */}
+        <p
+          data-gallery-fade
+          style={{ "--i": 3 } as React.CSSProperties}
+          className="order-3 mt-6 flex flex-wrap items-baseline justify-center gap-x-3 gap-y-2 text-center md:absolute md:inset-x-0 md:bottom-6 md:mt-0"
+        >
+          <span className={cn(SMALL_CAPS, "text-ink/55")}>
+            {withItalics(gallery.subtitle, SERIF_ITALIC_IN_CAPS)}
+            {place ? (
+              <> &middot; {withItalics(place, SERIF_ITALIC_IN_CAPS)}</>
+            ) : null}
+          </span>
+          {gallery.featured ? (
+            <span className="font-display text-sm leading-none text-ink/60 italic md:text-base">
+              <span aria-hidden="true" className="mr-3 text-ink/25">
+                &middot;
+              </span>
+              Published in {gallery.featured.publication}
+            </span>
+          ) : null}
+        </p>
       </div>
+
+      {/* The story: photographs in a magazine's rhythm, each developing as it arrives. */}
+      <div
+        ref={storyRef}
+        onClick={handleTap}
+        className="flex flex-col gap-14 pt-16 pb-28 md:gap-[13vh] md:pt-[16vh] md:pb-[20vh]"
+      >
+        {rows.map((row, index) => (
+          <div key={row.photos[0].image.src} className="contents">
+            <StoryRow row={row} title={gallery.title} />
+            {index === pressAfter && gallery.featured?.cover ? (
+              <figure className="mx-auto flex w-[62%] flex-col items-center md:w-[20vw]">
+                <span
+                  className="relative block w-full overflow-hidden shadow-[0_1.5rem_3rem_-1.5rem_rgb(0_0_0/0.35)]"
+                  style={{
+                    aspectRatio: `1 / ${gallery.featured.ratio ?? 4 / 3}`,
+                  }}
+                >
+                  <Image
+                    src={gallery.featured.cover}
+                    alt={`${gallery.title} in ${gallery.featured.publication}`}
+                    fill
+                    quality={90}
+                    sizes="(min-width: 768px) 20vw, 62vw"
+                    className="object-cover object-top"
+                  />
+                </span>
+                <figcaption className="mt-5 text-center">
+                  <span className={cn(SMALL_CAPS, "block text-ink/45")}>
+                    As published in
+                  </span>
+                  <span className="mt-2 block font-display text-xl text-ink/80 italic md:text-2xl">
+                    {gallery.featured.publication}
+                  </span>
+                </figcaption>
+              </figure>
+            ) : null}
+          </div>
+        ))}
+      </div>
+
+      {nextGallery.slug !== gallery.slug && (
+        <NextWedding gallery={nextGallery} />
+      )}
+
+      {total > 0 && (
+        <div className="pointer-events-none fixed bottom-8 left-3 z-50 text-paper mix-blend-difference md:hidden">
+          <div data-gallery-edge>
+            <button
+              type="button"
+              onClick={() => setLightboxAt(shownRef.current)}
+              aria-label="View all photographs"
+              className="pointer-events-auto grid size-5 cursor-pointer grid-cols-3 gap-[3px] transition-opacity duration-300 active:opacity-60"
+            >
+              {Array.from({ length: 9 }, (_, i) => (
+                <span key={i} className="bg-current" />
+              ))}
+            </button>
+          </div>
+        </div>
+      )}
       <GalleryLightbox
         images={gallery.images}
         title={gallery.title}

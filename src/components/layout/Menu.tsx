@@ -2,17 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import {
-  BOOKING_NOTE,
-  CONTACT_DETAILS,
-  GALLERIES,
-  LEGAL_LINKS,
-  MENU_LINKS,
-  ROUTES,
-  SOCIAL_LINKS,
-  STUDIO_CLOCK,
-} from "@/lib/constants";
+import { GALLERIES, LEGAL_LINKS, MENU_LINKS, ROUTES } from "@/lib/constants";
 import { cn } from "@/lib/utils";
+import { useSiteSettings } from "./SiteSettingsProvider";
 
 /**
  * Four vertical folds swing open one after another, hinged on alternating edges like a concertina,
@@ -88,14 +80,14 @@ function Fold({ index, open }: { index: number; open: boolean }) {
 }
 
 /** The studio's local time, e.g. "6:42 PM", ticking while the page is open. */
-function StudioClock() {
+function StudioClock({ timeZone }: { timeZone: string }) {
   const [time, setTime] = useState<string | null>(null);
 
   useEffect(() => {
     const format = new Intl.DateTimeFormat("en-US", {
       hour: "numeric",
       minute: "2-digit",
-      timeZone: STUDIO_CLOCK.timeZone,
+      timeZone,
     });
     const tick = () => setTime(format.format(new Date()));
     const first = window.setTimeout(tick, 0);
@@ -104,7 +96,7 @@ function StudioClock() {
       window.clearTimeout(first);
       window.clearInterval(timer);
     };
-  }, []);
+  }, [timeZone]);
 
   return <span className="tabular-nums">{time ?? "\u00a0"}</span>;
 }
@@ -125,6 +117,7 @@ export default function Menu({
   pathname: string;
   onClose: () => void;
 }) {
+  const settings = useSiteSettings();
   const tabIndex = open ? 0 : -1;
   const currentIndex = Math.max(
     0,
@@ -271,22 +264,22 @@ export default function Menu({
             <div className="col-span-2 md:col-span-1">
               <p className={LABEL}>Write to us</p>
               <a
-                href={`mailto:${CONTACT_DETAILS.email}`}
+                href={`mailto:${settings.email}`}
                 tabIndex={tabIndex}
                 className={cn(DETAIL, "mt-3 block italic hover:opacity-70")}
               >
-                {CONTACT_DETAILS.email}
+                {settings.email}
               </a>
-              {BOOKING_NOTE ? (
+              {settings.bookingLine ? (
                 <p className={cn(LABEL, "mt-3 text-menu-accent")}>
-                  {BOOKING_NOTE}
+                  {settings.bookingLine}
                 </p>
               ) : null}
             </div>
             <div>
               <p className={LABEL}>Follow</p>
               <ul className="mt-3 space-y-1">
-                {SOCIAL_LINKS.map((social) => (
+                {settings.socialLinks.map((social) => (
                   <li key={social.name}>
                     <a
                       href={social.href}
@@ -303,9 +296,9 @@ export default function Menu({
             </div>
             <div>
               <p className={LABEL}>Studio</p>
-              <p className={cn(DETAIL, "mt-3")}>{STUDIO_CLOCK.place}</p>
+              <p className={cn(DETAIL, "mt-3")}>{settings.basedIn}</p>
               <p className={cn(DETAIL, "mt-1 text-menu-text/60")}>
-                <StudioClock />
+                <StudioClock timeZone={settings.timeZone} />
               </p>
             </div>
           </div>

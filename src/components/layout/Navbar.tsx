@@ -7,14 +7,10 @@ import Container from "@/components/common/Container";
 import Logo from "@/components/common/Logo";
 import RollingLabel from "@/components/common/RollingLabel";
 import Menu, { PANEL_CLOSE_MS } from "@/components/layout/Menu";
-import {
-  CONTACT_DETAILS,
-  ROUTES,
-  SITE_NAME,
-  SITE_SHORT_NAME,
-} from "@/lib/constants";
+import { ROUTES, SITE_NAME, SITE_SHORT_NAME } from "@/lib/constants";
 import { pauseScroll, resumeScroll } from "@/lib/lenis";
 import { cn } from "@/lib/utils";
+import { useSiteSettings } from "./SiteSettingsProvider";
 
 /**
  * The brand words set letter by letter, so the opening can bring them in one at a time
@@ -44,10 +40,11 @@ const CORNER_LABEL =
  * Four corners: Fourfold top-left, MENU top-right, INQUIRE bottom-left, PICTURES bottom-right.
  * Hovering INQUIRE slides the studio's email out beside it, one click from writing. Pages whose
  * bottom-left edge is already in use (a couple's gallery, the portfolio's own menu) move INQUIRE
- * up beside MENU; the inquiry page drops it.
+ * to the bottom-right corner; the inquiry page drops it.
  */
 export default function Navbar() {
   const pathname = usePathname();
+  const settings = useSiteSettings();
   const menuId = useId();
   // Tied to the page it was opened on, so any navigation closes it.
   const [openOn, setOpenOn] = useState<string | null>(null);
@@ -55,8 +52,9 @@ export default function Navbar() {
   // Greg Finck–style split brand on the portfolio surfaces: Fourfold TL / Pictures BR.
   const brandSpread = pathname === ROUTES.HOME || pathname === ROUTES.PORTFOLIO;
   const isGallery = /^\/portfolio\/[^/]+/.test(pathname);
-  const contactCorner: "top" | "bottom" | null =
-    pathname === ROUTES.CONTACT ? null : isGallery ? "top" : "bottom";
+  // A couple's page keeps its bottom-left for the photo count, so INQUIRE sits bottom-right there.
+  const contactCorner: "right" | "bottom" | null =
+    pathname === ROUTES.CONTACT ? null : isGallery ? "right" : "bottom";
   const close = () => setOpenOn(null);
   const chromeTimer = useRef<number | undefined>(undefined);
 
@@ -116,15 +114,6 @@ export default function Navbar() {
             data-intro-from="right"
             className="flex items-center gap-7 pt-1 md:gap-10 md:pt-2"
           >
-            {contactCorner === "top" ? (
-              <Link
-                href={ROUTES.CONTACT}
-                aria-label="Inquire"
-                className={CORNER_LABEL}
-              >
-                <RollingLabel words={["Inquire"]} />
-              </Link>
-            ) : null}
             <button
               type="button"
               aria-expanded={open}
@@ -139,7 +128,8 @@ export default function Navbar() {
         </Container>
       </header>
       <Menu id={menuId} open={open} pathname={pathname} onClose={close} />
-      <footer className="pointer-events-none fixed inset-x-0 bottom-0 z-50 text-paper mix-blend-difference">
+      {/* Above the page footer like the top bar, so PICTURES fades with Fourfold instead of sliding under it. */}
+      <footer className="pointer-events-none fixed inset-x-0 bottom-0 z-[60] text-paper mix-blend-difference in-data-[menu]:invisible">
         <Container
           className={cn(
             "flex max-w-none items-end justify-between",
@@ -165,22 +155,33 @@ export default function Navbar() {
                 <RollingLabel words={["Inquire"]} />
               </Link>
               <a
-                href={`mailto:${CONTACT_DETAILS.email}`}
+                href={`mailto:${settings.email}`}
                 className="hidden -translate-x-3 font-brand-sub text-[0.8125rem] leading-none tracking-[0.06em] opacity-0 transition-[opacity,translate] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-focus-within/inquire:translate-x-0 group-focus-within/inquire:opacity-100 group-hover/inquire:translate-x-0 group-hover/inquire:opacity-100 md:inline-block"
               >
-                &rarr;&ensp;{CONTACT_DETAILS.email}
+                &rarr;&ensp;{settings.email}
               </a>
             </div>
           ) : (
             <span />
           )}
+          {contactCorner === "right" ? (
+            <Link
+              href={ROUTES.CONTACT}
+              aria-label="Inquire"
+              data-intro-from="bottom"
+              className={CORNER_LABEL}
+            >
+              <RollingLabel words={["Inquire"]} />
+            </Link>
+          ) : null}
           {brandSpread ? (
             <span
               aria-hidden="true"
               data-intro-pictures
               className="intro-brand intro-brand-br font-brand-sub font-medium tracking-[0.08em] uppercase"
             >
-              <IntroLetters text="Pictures" offset={SITE_SHORT_NAME.length} />
+              {/* Starts just after Fourfold begins, so both words develop as one wave. */}
+              <IntroLetters text="Pictures" offset={3} />
             </span>
           ) : null}
         </Container>

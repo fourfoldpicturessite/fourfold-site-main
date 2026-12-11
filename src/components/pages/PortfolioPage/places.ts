@@ -1,8 +1,12 @@
 import type { Gallery } from "@/lib/constants";
 
-/** Place label for “Where we’ve been” — uses each couple’s City from Sanity / galleries. */
-export function placeOf(gallery: Gallery) {
-  const city = gallery.city?.trim();
-  if (city && city !== "City") return city;
-  return "Somewhere beautiful";
+/**
+ * Where a couple's wedding was, as set in the CMS: venue then place, e.g. "Villa Balbiano, Lake
+ * Como, Italy". Empty until filled in, so nothing is guessed.
+ */
+export function placeOf(gallery: Pick<Gallery, "venue" | "city">) {
+  return [gallery.venue, gallery.city]
+    .map((part) => part?.trim())
+    .filter((part) => part && part !== "City" && part !== "Venue Name")
+    .join(", ");
 }

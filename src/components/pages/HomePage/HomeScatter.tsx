@@ -10,9 +10,13 @@ import {
   useState,
   ViewTransition,
 } from "react";
-import { coverPool, galleryHref, type Gallery } from "@/lib/constants";
+import { coverPool, galleryHref, ROUTES, type Gallery } from "@/lib/constants";
 import { coverTransitionName, markCoverMorph } from "@/lib/coverMorph";
 import { cn } from "@/lib/utils";
+import { useIdleAutoScroll } from "@/lib/useIdleAutoScroll";
+import PressLogos from "@/components/common/PressLogos";
+import { placeOf } from "../PortfolioPage/places";
+import { SERIF_ITALIC_IN_CAPS, withItalics } from "@/lib/withItalics";
 import { useScrollProgress } from "../AboutPage/useScrollProgress";
 import { useReveal } from "@/lib/useReveal";
 import {
@@ -43,11 +47,20 @@ const HERO_SCALE = 1.07;
 /** Everything after the opening couple sits this much closer under it than the layout's gap. */
 const HERO_TUCK_VW = 5;
 
-/** How long each cover holds before the next one fades in, when a couple has several. */
-const HOLD_MS = 6000;
-/** Extra wait before a couple's first change, so neighbouring frames never change together. */
-const STAGGER_MS = 1100;
-const FADE_MS = 1200;
+/** How long each photo holds before the next one fades in: 8 seconds. */
+const HOLD_MS = 8000;
+/** No randomness in the hold itself; frames still take turns, so they never change together. */
+const HOLD_JITTER_MS = 0;
+/** No two frames on the page begin a change closer together than this. */
+const GAP_MS = 1300;
+/** A slow, soft crossfade between photos. */
+const FADE_MS = 2200;
+/** Covers hold still this long after the site has opened (the intro finished) before any changes. */
+const FIRST_CHANGE_AFTER_MS = 5000;
+
+/** When any frame on the page last began a change; shared so changes take turns. */
+let lastChangeAt = 0;
+const randomHold = () => HOLD_MS + (Math.random() * 2 - 1) * HOLD_JITTER_MS;
 
 /**
  * A couple's still covers. Photos are 2:3 and the frame is 3:4, so the crop is taken from the
@@ -76,8 +89,10 @@ function CoverStills({
     [gallery],
   );
   const rootRef = useRef<HTMLDivElement>(null);
-  const loadedRef = useRef(new Set<string>());
   const [turn, setTurn] = useState({ shown: 0, previous: -1, next: 1 });
+  // Every photo that has been put on the page stays there (hidden when not showing), so a photo
+  // coming round again is already decoded and fades in like any other, never popping in.
+  const [kept, setKept] = useState<ReadonlySet<number>>(() => new Set([0]));
 
   useEffect(() => {
     const root = rootRef.current;
@@ -91,25 +106,84 @@ function CoverStills({
     let shown = 0;
     let next = 1;
     let timer = 0;
+    let settle = 0;
+    let stopped = false;
+    // When changes may begin: five seconds after the site has opened. If the opening is already
+    // over (arriving from another page), the five seconds count from now.
+    const opened = () => document.documentElement.dataset.intro === "done";
+    let opensAt = opened() ? performance.now() + FIRST_CHANGE_AFTER_MS : 0;
+    // Ready only when the next photo's own element has its pixels, not merely once fetched before:
+    // a photo taken off and put back must finish loading again before it may fade in.
+    const ready = (still: number) => {
+      const element = root.querySelector<HTMLImageElement>(
+        `img[data-still="${still}"]`,
+      );
+      return Boolean(element?.complete && element.naturalWidth > 0);
+    };
     const pickAfter = (current: number) => {
       const offset = 1 + Math.floor(Math.random() * (stills.length - 1));
       return (current + offset) % stills.length;
     };
     const tick = () => {
-      // Waits until the next photo has arrived rather than fading in an empty frame.
-      if (
-        !onScreen ||
-        document.hidden ||
-        !loadedRef.current.has(stills[next])
-      ) {
-        timer = window.setTimeout(tick, 700);
+      // Nothing moves while the site is still opening, nor for five seconds after.
+      if (!opensAt && opened())
+        opensAt = performance.now() + FIRST_CHANGE_AFTER_MS;
+      if (!opensAt || performance.now() < opensAt) {
+        timer = window.setTimeout(
+          tick,
+          opensAt ? opensAt - performance.now() + Math.random() * 2500 : 250,
+        );
         return;
       }
-      const previous = shown;
-      shown = next;
-      next = pickAfter(shown);
-      setTurn({ shown, previous, next });
-      timer = window.setTimeout(tick, HOLD_MS);
+      // Waits until the next photo has arrived rather than fading in an empty frame.
+      if (!onScreen || document.hidden || !ready(next)) {
+        timer = window.setTimeout(tick, 500 + Math.random() * 900);
+        return;
+      }
+      // Another frame has just changed: wait a beat so only one moves at a time.
+      const sinceLast = performance.now() - lastChangeAt;
+      if (sinceLast < GAP_MS) {
+        timer = window.setTimeout(
+          tick,
+          GAP_MS - sinceLast + Math.random() * 900,
+        );
+        return;
+      }
+      // Claims the moment so no other frame starts alongside, then makes sure the photo is decoded
+      // (instant when it already is) so the fade shows it from its very first frame.
+      lastChangeAt = performance.now();
+      const element = root.querySelector<HTMLImageElement>(
+        `img[data-still="${next}"]`,
+      );
+      if (!element) {
+        timer = window.setTimeout(tick, 500);
+        return;
+      }
+      element
+        .decode()
+        .catch(() => undefined)
+        .then(() => {
+          if (stopped) return;
+          lastChangeAt = performance.now();
+          const previous = shown;
+          shown = next;
+          next = pickAfter(shown);
+          setTurn({ shown, previous, next });
+          // Once the fade has finished, the photo underneath is hidden behind the new one, so
+          // whichever photo comes next always starts from nothing and fades in over the full
+          // 1.5s, even when the random pick lands on the photo that was just showing.
+          window.clearTimeout(settle);
+          settle = window.setTimeout(
+            () =>
+              setTurn((current) =>
+                current.shown === shown
+                  ? { ...current, previous: -1 }
+                  : current,
+              ),
+            FADE_MS + 100,
+          );
+          timer = window.setTimeout(tick, randomHold());
+        });
     };
     // The first change goes to a random cover too, not always the second.
     next = pickAfter(0);
@@ -117,31 +191,37 @@ function CoverStills({
       () => setTurn({ shown: 0, previous: -1, next }),
       0,
     );
-    timer = window.setTimeout(tick, HOLD_MS + (index % 4) * STAGGER_MS);
+    timer = window.setTimeout(tick, 250);
     return () => {
+      stopped = true;
       observer.disconnect();
       window.clearTimeout(timer);
+      window.clearTimeout(settle);
       window.clearTimeout(id);
     };
   }, [stills, index]);
 
-  // Only the showing, outgoing and next covers are mounted, so photos load one at a time.
-  const mounted = new Set([turn.shown, turn.previous, turn.next]);
+  // Photos join the page one at a time (the next one ahead of its turn) and then stay.
+  if (!kept.has(turn.next) || !kept.has(turn.shown)) {
+    setKept(new Set([...kept, turn.shown, turn.next]));
+  }
 
   return (
     <div ref={rootRef} className="absolute inset-0">
       {stills.map((src, i) =>
-        mounted.has(i) && (i === 0 || stills.length > 1) ? (
+        kept.has(i) || i === turn.next || i === turn.shown ? (
           <Image
             key={src}
             src={src}
+            data-still={i}
             alt={i === turn.shown ? gallery.title : ""}
             fill
             quality={90}
             sizes={sizes}
+            // Only the photo first on screen in the opening frames is hurried. It then stays on the
+            // page like the other three, so in rotation all four behave the same.
             priority={priority && i === 0}
             onLoad={() => {
-              loadedRef.current.add(src);
               if (i === 0) onFirstLoad();
             }}
             className={cn(
@@ -267,7 +347,10 @@ function ScatterCover({
                 <CoverStills
                   gallery={gallery}
                   index={index}
-                  sizes={`(min-width: 768px) ${Math.round(slot.w * 1.5)}vw, 90vw`}
+                  // The frame's own width plus a touch (the opening couple is drawn 1.07× larger):
+                  // the browser then fetches at least the pixels the screen shows, sharp on retina,
+                  // without the 1.5× extra that made every cover heavier to download and decode.
+                  sizes={`(min-width: 768px) ${Math.ceil(slot.w * 1.1)}vw, 90vw`}
                   priority={atLoad}
                   onFirstLoad={() => setLoaded(true)}
                 />
@@ -290,22 +373,31 @@ function ScatterCover({
             </div>
           </div>
         </ViewTransition>
-        <p className="mt-3 flex flex-wrap items-baseline gap-x-2.5 gap-y-1 md:mt-4 md:flex-nowrap">
-          <span className="font-display text-base leading-none whitespace-nowrap italic md:text-[clamp(0.95rem,1.15vw,1.25rem)]">
-            {gallery.title}
-          </span>
-          {gallery.city ? (
-            <span className="font-brand-sub text-[0.5625rem] leading-none font-medium tracking-[0.2em] whitespace-nowrap text-ink/55 uppercase md:text-[0.625rem]">
-              {gallery.city}
+        <div className="mt-3 md:mt-4">
+          <p className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1 md:flex-nowrap">
+            <span className="font-display text-base leading-none whitespace-nowrap italic md:text-[clamp(0.95rem,1.15vw,1.25rem)]">
+              {gallery.title}
             </span>
+            {gallery.featured ? (
+              <span className="font-display text-sm leading-none whitespace-nowrap text-ink/55 italic md:text-[clamp(0.8rem,0.95vw,1.05rem)]">
+                <span className="sr-only">Featured in </span>
+                {gallery.featured.publication}
+              </span>
+            ) : null}
+            <span
+              aria-hidden="true"
+              className="ml-auto hidden -translate-x-1 font-brand-sub text-[0.625rem] leading-none font-medium tracking-[0.2em] whitespace-nowrap uppercase opacity-0 transition-[opacity,translate] duration-500 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100 md:inline"
+            >
+              {clip ? "Watch & view" : "View"} &rarr;
+            </span>
+          </p>
+          {/* Where it was: venue then place, on its own quiet line under the names. */}
+          {placeOf(gallery) ? (
+            <p className="mt-1.5 font-brand-sub text-[0.5625rem] leading-snug font-medium tracking-[0.2em] text-ink/55 uppercase md:mt-2 md:text-[0.625rem]">
+              {withItalics(placeOf(gallery), SERIF_ITALIC_IN_CAPS)}
+            </p>
           ) : null}
-          <span
-            aria-hidden="true"
-            className="ml-auto hidden -translate-x-1 font-brand-sub text-[0.625rem] leading-none font-medium tracking-[0.2em] whitespace-nowrap uppercase opacity-0 transition-[opacity,translate] duration-500 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100 md:inline"
-          >
-            {clip ? "Watch & view" : "View"} &rarr;
-          </span>
-        </p>
+        </div>
       </Link>
       {hero ? <ScrollCue /> : null}
     </div>
@@ -366,6 +458,8 @@ export default function HomeScatter({
 }: {
   galleries: readonly Gallery[];
 }) {
+  // Left alone for a while, the page drifts slowly down through the couples, as on Bottega 53.
+  useIdleAutoScroll(galleries.length > 0);
   if (galleries.length === 0) return null;
   const slots = layoutScatter(
     galleries.map((gallery) => gallery.coverRatio ?? DEFAULT_RATIO),
@@ -402,6 +496,29 @@ export default function HomeScatter({
           />
         ))}
       </div>
+
+      {/* As featured in: the publications' own wordmarks, after the couples and before the footer. */}
+      <div className="mt-[20vw] px-6 md:mt-[8vw] md:px-[8vw]">
+        <p className="text-center font-brand-sub text-[0.625rem] leading-none font-medium tracking-[0.22em] text-ink/45 uppercase md:text-[0.6875rem]">
+          As featured in
+        </p>
+        <PressLogos className="mx-auto mt-10 max-w-6xl text-ink/80 md:mt-14" />
+      </div>
+      {/* A quiet way through to the covers themselves, in the About page's press section. */}
+      <p className="mt-6 text-center md:mt-8">
+        <Link
+          href={`${ROUTES.ABOUT}#press`}
+          className="group inline-flex items-center gap-2 border-b border-ink/25 pb-1 font-brand-sub text-[0.5625rem] leading-none font-medium tracking-[0.22em] text-ink/55 uppercase transition-colors hover:border-ink hover:text-ink md:text-[0.625rem]"
+        >
+          See the press
+          <span
+            aria-hidden="true"
+            className="transition-transform duration-500 group-hover:translate-x-1"
+          >
+            &rarr;
+          </span>
+        </Link>
+      </p>
     </section>
   );
 }

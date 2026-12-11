@@ -12,7 +12,8 @@ export const SITE_URL =
 
 export const ROUTES = {
   HOME: "/",
-  PORTFOLIO: "/portfolio",
+  /** Every couple by name. The couples' own pages stay under /portfolio/<couple>. */
+  PORTFOLIO: "/index",
   ABOUT: "/about",
   TESTIMONIALS: "/testimonials",
   CONTACT: "/inquire",
@@ -130,6 +131,8 @@ export type Gallery = {
    * away from the bottom while the top of the photo stays intact. Defaults to 4:3.
    */
   coverRatio?: number;
+  /** Height ÷ width of the main cover photo itself, so the couple's own page can show it whole. */
+  coverShape?: number;
   /**
    * 3–4 still covers for the portfolio tile. When omitted, uses `cover` plus portraits from
    * `rotation` or the gallery. Shuffled with any clips on each page load.
@@ -144,9 +147,22 @@ export type Gallery = {
   clips?: readonly string[];
   images: readonly GalleryImage[];
   categories: readonly CategoryId[];
+  /**
+   * Where this couple's wedding was published, when it was: a small tag beside their name on the
+   * portfolio, and the magazine cover in place of their photo when the name is hovered.
+   */
+  featured?: {
+    publication: string;
+    /** The magazine cover, when it shows this couple; leave out to keep their own photos. */
+    cover?: string;
+    /** Height ÷ width of the magazine cover, so it is shown whole, masthead and all. */
+    ratio?: number;
+  };
 };
 
 const COVERS = "/images/covers";
+/** Each couple's story, in order: `/images/galleries/{slug}/01.jpg` onward. */
+const G = "/images/galleries";
 
 /**
  * Portfolio stories, in the studio's chosen order: the first eight open the home page one at a
@@ -162,6 +178,11 @@ export const GALLERIES: readonly Gallery[] = [
     city: "Udaipur", // placeholder: real city to come,
     cover: `${COVERS}/navina-priyank.jpg`,
     coverRatio: 1.334, // studio mark cropped off the foot
+    rotation: [
+      `${COVERS}/navina-priyank-2.jpg`,
+      `${COVERS}/navina-priyank-3.jpg`,
+      `${COVERS}/navina-priyank-4.jpg`,
+    ],
     images: [],
     categories: ["weddings", "couples"],
   },
@@ -173,8 +194,15 @@ export const GALLERIES: readonly Gallery[] = [
     city: "Jaipur", // placeholder: real city to come,
     cover: `${COVERS}/amit-priyanka.jpg`,
     coverRatio: 1.334, // studio mark cropped off the foot
+    rotation: [
+      `${COVERS}/amit-priyanka-2.jpg`,
+      `${COVERS}/amit-priyanka-3.jpg`,
+      `${COVERS}/amit-priyanka-4.jpg`,
+    ],
     images: [],
     categories: ["weddings", "couples"],
+    // Tag only: the Wezoree cover celebrates the studio, not the couple, so their own photos stay.
+    featured: { publication: "Wezoree" },
   },
   {
     slug: "siddhant-kanak",
@@ -184,6 +212,11 @@ export const GALLERIES: readonly Gallery[] = [
     city: "Goa", // placeholder: real city to come,
     cover: `${COVERS}/siddhant-kanak.jpg`,
     coverRatio: 1.334, // studio mark cropped off the foot
+    rotation: [
+      `${COVERS}/siddhant-kanak-2.jpg`,
+      `${COVERS}/siddhant-kanak-3.jpg`,
+      `${COVERS}/siddhant-kanak-4.jpg`,
+    ],
     images: [],
     categories: ["weddings", "couples"],
   },
@@ -195,6 +228,11 @@ export const GALLERIES: readonly Gallery[] = [
     city: "Jodhpur", // placeholder: real city to come,
     cover: `${COVERS}/vinay-prakriti.jpg`,
     coverRatio: 1.499,
+    rotation: [
+      `${COVERS}/vinay-prakriti-2.jpg`,
+      `${COVERS}/vinay-prakriti-3.jpg`,
+      `${COVERS}/vinay-prakriti-4.jpg`,
+    ],
     images: [],
     categories: ["weddings", "couples"],
   },
@@ -206,8 +244,30 @@ export const GALLERIES: readonly Gallery[] = [
     city: "New Delhi", // placeholder: real city to come,
     cover: `${COVERS}/munesh-maliekah.jpg`,
     coverRatio: 1.573,
+    rotation: [
+      `${COVERS}/munesh-maliekah-2.jpg`,
+      `${COVERS}/munesh-maliekah-3.jpg`,
+      `${COVERS}/munesh-maliekah-4.jpg`,
+    ],
     images: [],
     categories: ["weddings", "couples"],
+  },
+  {
+    // The studio's latest couple editorial.
+    slug: "nethra-suraj",
+    title: "Nethra & Suraj",
+    subtitle: "An Editorial with",
+    venue: "",
+    city: "",
+    cover: `${COVERS}/nethra-suraj.jpg`,
+    coverRatio: 1.302, // studio mark already cropped off the file's foot; shown whole
+    rotation: [
+      `${COVERS}/nethra-suraj-2.jpg`,
+      `${COVERS}/nethra-suraj-3.jpg`,
+      `${COVERS}/nethra-suraj-4.jpg`,
+    ],
+    images: [],
+    categories: ["couples"],
   },
   {
     slug: "jacob-ria",
@@ -217,6 +277,11 @@ export const GALLERIES: readonly Gallery[] = [
     city: "Mumbai", // placeholder: real city to come,
     cover: `${COVERS}/jacob-ria.jpg`,
     coverRatio: 1.334, // studio mark cropped off the foot
+    rotation: [
+      `${COVERS}/jacob-ria-2.jpg`,
+      `${COVERS}/jacob-ria-3.jpg`,
+      `${COVERS}/jacob-ria-4.jpg`,
+    ],
     images: [],
     categories: ["weddings", "couples"],
   },
@@ -225,11 +290,58 @@ export const GALLERIES: readonly Gallery[] = [
     title: "Kiren & James",
     subtitle: "The Wedding of",
     venue: "",
-    city: "Mussoorie", // placeholder: real city to come,
+    city: "Lake Como",
     cover: `${COVERS}/kiren-james.jpg`,
     coverRatio: 1.186, // studio mark cropped off the foot
-    images: [],
+    rotation: [
+      `${COVERS}/kiren-james-2.jpg`,
+      `${COVERS}/kiren-james-3.jpg`,
+      `${COVERS}/kiren-james-4.jpg`,
+    ],
+    images: [
+      { src: `${G}/kiren-james/01.jpg`, width: 2400, height: 1674 },
+      { src: `${G}/kiren-james/02.jpg`, width: 2000, height: 2789 },
+      { src: `${G}/kiren-james/03.jpg`, width: 2000, height: 2789 },
+      { src: `${G}/kiren-james/04.jpg`, width: 2000, height: 2789 },
+      { src: `${G}/kiren-james/05.jpg`, width: 2000, height: 2604 },
+      { src: `${G}/kiren-james/06.jpg`, width: 2000, height: 2795 },
+      { src: `${G}/kiren-james/07.jpg`, width: 2000, height: 2788 },
+      { src: `${G}/kiren-james/08.jpg`, width: 2000, height: 2789 },
+      { src: `${G}/kiren-james/09.jpg`, width: 2000, height: 2795 },
+      { src: `${G}/kiren-james/10.jpg`, width: 2000, height: 2789 },
+      { src: `${G}/kiren-james/11.jpg`, width: 2000, height: 2789 },
+      { src: `${G}/kiren-james/12.jpg`, width: 2000, height: 2789 },
+      { src: `${G}/kiren-james/13.jpg`, width: 2000, height: 2795 },
+      { src: `${G}/kiren-james/14.jpg`, width: 2000, height: 2789 },
+      { src: `${G}/kiren-james/15.jpg`, width: 2000, height: 2789 },
+      { src: `${G}/kiren-james/16.jpg`, width: 2000, height: 2789 },
+      { src: `${G}/kiren-james/17.jpg`, width: 2000, height: 2795 },
+      { src: `${G}/kiren-james/18.jpg`, width: 2000, height: 2789 },
+      { src: `${G}/kiren-james/19.jpg`, width: 2000, height: 2789 },
+      { src: `${G}/kiren-james/20.jpg`, width: 2000, height: 2789 },
+      { src: `${G}/kiren-james/21.jpg`, width: 2000, height: 2789 },
+      { src: `${G}/kiren-james/22.jpg`, width: 2000, height: 2789 },
+      { src: `${G}/kiren-james/23.jpg`, width: 2000, height: 2604 },
+      { src: `${G}/kiren-james/24.jpg`, width: 2000, height: 2789 },
+      { src: `${G}/kiren-james/25.jpg`, width: 2000, height: 2789 },
+      { src: `${G}/kiren-james/26.jpg`, width: 2000, height: 2789 },
+      { src: `${G}/kiren-james/27.jpg`, width: 2000, height: 2789 },
+      { src: `${G}/kiren-james/28.jpg`, width: 2000, height: 2789 },
+      { src: `${G}/kiren-james/29.jpg`, width: 2000, height: 2789 },
+      { src: `${G}/kiren-james/30.jpg`, width: 2000, height: 2789 },
+      { src: `${G}/kiren-james/31.jpg`, width: 2000, height: 2789 },
+      { src: `${G}/kiren-james/32.jpg`, width: 2000, height: 2789 },
+      { src: `${G}/kiren-james/33.jpg`, width: 2000, height: 2789 },
+      { src: `${G}/kiren-james/34.jpg`, width: 2000, height: 2789 },
+      { src: `${G}/kiren-james/35.jpg`, width: 2000, height: 2789 },
+      { src: `${G}/kiren-james/36.jpg`, width: 2000, height: 2789 },
+    ],
     categories: ["weddings", "couples"],
+    featured: {
+      publication: "Vogue India",
+      cover: "/images/about/press/vogue-india-salon.jpg",
+      ratio: 1.25,
+    },
   },
   {
     slug: "eshaan-aishwarya",
@@ -239,6 +351,11 @@ export const GALLERIES: readonly Gallery[] = [
     city: "Jaisalmer", // placeholder: real city to come,
     cover: `${COVERS}/eshaan-aishwarya.jpg`,
     coverRatio: 1.334, // studio mark cropped off the foot
+    rotation: [
+      `${COVERS}/eshaan-aishwarya-2.jpg`,
+      `${COVERS}/eshaan-aishwarya-3.jpg`,
+      `${COVERS}/eshaan-aishwarya-4.jpg`,
+    ],
     images: [],
     categories: ["weddings", "couples"],
   },
@@ -250,6 +367,11 @@ export const GALLERIES: readonly Gallery[] = [
     city: "Kerala", // placeholder: real city to come,
     cover: `${COVERS}/tanisa-prakhar.jpg`,
     coverRatio: 1.334, // studio mark cropped off the foot
+    rotation: [
+      `${COVERS}/tanisa-prakhar-2.jpg`,
+      `${COVERS}/tanisa-prakhar-3.jpg`,
+      `${COVERS}/tanisa-prakhar-4.jpg`,
+    ],
     images: [],
     categories: ["weddings", "couples"],
   },
@@ -261,6 +383,11 @@ export const GALLERIES: readonly Gallery[] = [
     city: "Lake Como", // placeholder: real city to come,
     cover: `${COVERS}/akash-oriane.jpg`,
     coverRatio: 1.399,
+    rotation: [
+      `${COVERS}/akash-oriane-2.jpg`,
+      `${COVERS}/akash-oriane-3.jpg`,
+      `${COVERS}/akash-oriane-4.jpg`,
+    ],
     images: [],
     categories: ["weddings", "couples"],
   },
@@ -272,8 +399,18 @@ export const GALLERIES: readonly Gallery[] = [
     city: "Udaipur", // placeholder: real city to come,
     cover: `${COVERS}/suresh-vimmi.jpg`,
     coverRatio: 1.334, // studio mark cropped off the foot
+    rotation: [
+      `${COVERS}/suresh-vimmi-2.jpg`,
+      `${COVERS}/suresh-vimmi-3.jpg`,
+      `${COVERS}/suresh-vimmi-4.jpg`,
+    ],
     images: [],
     categories: ["weddings", "couples"],
+    featured: {
+      publication: "ELLE",
+      cover: "/images/about/press/elle-feature.jpg",
+      ratio: 1.333,
+    },
   },
   {
     slug: "aryaman-prerna",
@@ -283,6 +420,11 @@ export const GALLERIES: readonly Gallery[] = [
     city: "Rishikesh", // placeholder: real city to come,
     cover: `${COVERS}/aryaman-prerna.jpg`,
     coverRatio: 1.334, // studio mark cropped off the foot
+    rotation: [
+      `${COVERS}/aryaman-prerna-2.jpg`,
+      `${COVERS}/aryaman-prerna-3.jpg`,
+      `${COVERS}/aryaman-prerna-4.jpg`,
+    ],
     images: [],
     categories: ["weddings", "couples"],
   },
@@ -294,6 +436,11 @@ export const GALLERIES: readonly Gallery[] = [
     city: "Udaipur", // placeholder: real city to come,
     cover: `${COVERS}/shlok-hashita.jpg`,
     coverRatio: 1.334, // studio mark cropped off the foot
+    rotation: [
+      `${COVERS}/shlok-hashita-2.jpg`,
+      `${COVERS}/shlok-hashita-3.jpg`,
+      `${COVERS}/shlok-hashita-4.jpg`,
+    ],
     images: [],
     categories: ["weddings", "couples"],
   },
@@ -305,6 +452,11 @@ export const GALLERIES: readonly Gallery[] = [
     city: "Jaipur", // placeholder: real city to come,
     cover: `${COVERS}/aadar-alekha.jpg`,
     coverRatio: 1.334, // studio mark cropped off the foot
+    rotation: [
+      `${COVERS}/aadar-alekha-2.jpg`,
+      `${COVERS}/aadar-alekha-3.jpg`,
+      `${COVERS}/aadar-alekha-4.jpg`,
+    ],
     images: [],
     categories: ["weddings", "couples"],
   },
@@ -316,6 +468,11 @@ export const GALLERIES: readonly Gallery[] = [
     city: "Goa", // placeholder: real city to come,
     cover: `${COVERS}/shane-aaliyah.jpg`,
     coverRatio: 1.499,
+    rotation: [
+      `${COVERS}/shane-aaliyah-2.jpg`,
+      `${COVERS}/shane-aaliyah-3.jpg`,
+      `${COVERS}/shane-aaliyah-4.jpg`,
+    ],
     images: [],
     categories: ["weddings", "couples"],
   },
@@ -327,6 +484,11 @@ export const GALLERIES: readonly Gallery[] = [
     city: "Jodhpur", // placeholder: real city to come,
     cover: `${COVERS}/anique-shamil.jpg`,
     coverRatio: 1.5,
+    rotation: [
+      `${COVERS}/anique-shamil-2.jpg`,
+      `${COVERS}/anique-shamil-3.jpg`,
+      `${COVERS}/anique-shamil-4.jpg`,
+    ],
     images: [],
     categories: ["weddings", "couples"],
   },
@@ -337,9 +499,19 @@ export const GALLERIES: readonly Gallery[] = [
     venue: "",
     city: "New Delhi", // placeholder: real city to come,
     cover: `${COVERS}/karnika-nikhil.jpg`,
-    coverRatio: 1.334, // studio mark cropped off the foot
+    coverRatio: 1.25, // 4:5, the magazine cover's shape, so it shows whole; photos lose a little from the foot
+    rotation: [
+      `${COVERS}/karnika-nikhil-2.jpg`,
+      `${COVERS}/karnika-nikhil-3.jpg`,
+      `${COVERS}/karnika-nikhil-4.jpg`,
+    ],
     images: [],
     categories: ["weddings", "couples"],
+    featured: {
+      publication: "Condé Nast Traveler",
+      cover: "/images/about/press/conde-nast-traveler-feature.jpg",
+      ratio: 1.25,
+    },
   },
   {
     slug: "anish-anjana",
@@ -349,6 +521,11 @@ export const GALLERIES: readonly Gallery[] = [
     city: "Mumbai", // placeholder: real city to come,
     cover: `${COVERS}/anish-anjana.jpg`,
     coverRatio: 1.334, // studio mark cropped off the foot
+    rotation: [
+      `${COVERS}/anish-anjana-2.jpg`,
+      `${COVERS}/anish-anjana-3.jpg`,
+      `${COVERS}/anish-anjana-4.jpg`,
+    ],
     images: [],
     categories: ["weddings", "couples"],
   },
@@ -360,6 +537,11 @@ export const GALLERIES: readonly Gallery[] = [
     city: "Mussoorie", // placeholder: real city to come,
     cover: `${COVERS}/rohit-roop.jpg`,
     coverRatio: 1.335, // studio mark cropped off the foot
+    rotation: [
+      `${COVERS}/rohit-roop-2.jpg`,
+      `${COVERS}/rohit-roop-3.jpg`,
+      `${COVERS}/rohit-roop-4.jpg`,
+    ],
     images: [],
     categories: ["weddings", "couples"],
   },
@@ -370,9 +552,19 @@ export const GALLERIES: readonly Gallery[] = [
     venue: "",
     city: "Jaisalmer", // placeholder: real city to come,
     cover: `${COVERS}/sakshi-raghav.jpg`,
-    coverRatio: 1.499,
+    coverRatio: 1.25, // 4:5, the magazine cover's shape, so it shows whole; photos lose a little from the foot
+    rotation: [
+      `${COVERS}/sakshi-raghav-2.jpg`,
+      `${COVERS}/sakshi-raghav-3.jpg`,
+      `${COVERS}/sakshi-raghav-4.jpg`,
+    ],
     images: [],
     categories: ["weddings", "couples"],
+    featured: {
+      publication: "Vogue",
+      cover: "/images/about/press/vogue-red-gown.jpg",
+      ratio: 1.249,
+    },
   },
   {
     slug: "hans-simran",
@@ -382,6 +574,11 @@ export const GALLERIES: readonly Gallery[] = [
     city: "Kerala", // placeholder: real city to come,
     cover: `${COVERS}/hans-simran.jpg`,
     coverRatio: 1.334, // studio mark cropped off the foot
+    rotation: [
+      `${COVERS}/hans-simran-2.jpg`,
+      `${COVERS}/hans-simran-3.jpg`,
+      `${COVERS}/hans-simran-4.jpg`,
+    ],
     images: [],
     categories: ["weddings", "couples"],
   },
@@ -393,15 +590,35 @@ export const GALLERIES: readonly Gallery[] = [
     city: "Lake Como", // placeholder: real city to come,
     cover: `${COVERS}/vanila-parth.jpg`,
     coverRatio: 1.334, // studio mark cropped off the foot
+    rotation: [
+      `${COVERS}/vanila-parth-2.jpg`,
+      `${COVERS}/vanila-parth-3.jpg`,
+      `${COVERS}/vanila-parth-4.jpg`,
+    ],
     images: [],
     categories: ["weddings", "couples"],
   },
 ];
 
+/** Where the studio's work has been published, for the "As featured in" lines. */
+export const PUBLICATIONS = [
+  "Vogue",
+  "Vogue India",
+  "Vogue Australia",
+  "ELLE",
+  "Cond\u00e9 Nast Traveler",
+  "Femina",
+  "Khush",
+  "Wezoree",
+] as const;
+
 export type CoverFrame =
   { kind: "image"; src: string } | { kind: "video"; src: string };
 
-/** Up to four stills, plus any clips — the pool the tile shuffles through on each visit. */
+/**
+ * Four stills per couple (the magazine cover is one of them when the wedding was published), plus
+ * any clips: the pool the tile turns through.
+ */
 export function coverPool(gallery: Gallery): CoverFrame[] {
   const stills = (
     gallery.covers ?? [
@@ -413,7 +630,9 @@ export function coverPool(gallery: Gallery): CoverFrame[] {
     ]
   )
     .filter((src, index, list) => list.indexOf(src) === index)
-    .slice(0, 4);
+    // Four photos per couple: a published couple's magazine cover takes the fourth place.
+    .slice(0, gallery.featured?.cover ? 3 : 4)
+    .concat(gallery.featured?.cover ? [gallery.featured.cover] : []);
 
   return [
     ...stills.map((src) => ({ kind: "image" as const, src })),
@@ -434,7 +653,7 @@ export function shuffleCoverFrames(
 }
 
 export function galleryHref(slug: string) {
-  return `${ROUTES.PORTFOLIO}/${slug}`;
+  return `/portfolio/${slug}`;
 }
 
 export function getGallery(slug: string) {

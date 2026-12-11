@@ -7,16 +7,14 @@ import RollingLabel from "@/components/common/RollingLabel";
 import RollingWord from "@/components/common/RollingWord";
 import Reveal from "@/components/common/Reveal";
 import {
-  BOOKING_NOTE,
-  CONTACT_DETAILS,
   LEGAL_LINKS,
   ROUTES,
   SITE_NAME,
-  SOCIAL_LINKS,
   WEBSITE_CREDIT,
 } from "@/lib/constants";
 import { useLenis } from "@/lib/lenis";
 import { cn } from "@/lib/utils";
+import { useSiteSettings } from "./SiteSettingsProvider";
 import FooterWordmark from "./FooterWordmark";
 
 const LABEL =
@@ -29,6 +27,7 @@ const LABEL =
  */
 export default function SiteFooter() {
   const pathname = usePathname();
+  const settings = useSiteSettings();
   const bottomRef = useRef<HTMLDivElement>(null);
   const lenis = useLenis();
 
@@ -92,12 +91,14 @@ export default function SiteFooter() {
             </Link>
           )}
           <a
-            href={`mailto:${CONTACT_DETAILS.email}`}
+            href={`mailto:${settings.email}`}
             className="font-display text-lg text-footer-text/65 italic transition-colors hover:text-footer-text md:text-xl"
           >
-            {CONTACT_DETAILS.email}
+            {settings.email}
           </a>
-          {BOOKING_NOTE ? <p className={LABEL}>{BOOKING_NOTE}</p> : null}
+          {settings.bookingLine ? (
+            <p className={LABEL}>{settings.bookingLine}</p>
+          ) : null}
         </Reveal>
       </section>
 
@@ -111,7 +112,7 @@ export default function SiteFooter() {
             "mt-5 hidden flex-wrap items-center gap-x-8 gap-y-3 px-5 md:flex",
           )}
         >
-          {SOCIAL_LINKS.map(({ name, href }) => (
+          {settings.socialLinks.map(({ name, href }) => (
             <a
               key={name}
               href={href}
@@ -177,7 +178,7 @@ export default function SiteFooter() {
             <RollingLabel words={["Back to top \u2191"]} />
           </button>
           <p className="mt-6 flex items-center gap-3">
-            {SOCIAL_LINKS.map(({ name, href }, index) => (
+            {settings.socialLinks.map(({ name, href }, index) => (
               <span key={name} className="flex items-center gap-3">
                 {index > 0 ? <span aria-hidden="true">&middot;</span> : null}
                 <a

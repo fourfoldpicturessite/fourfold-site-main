@@ -1,19 +1,18 @@
 import { defineQuery } from "next-sanity";
 
-/** Every published couple, light fields for the portfolio grid and places list. */
+/** Every published couple, newest first, for the home page and index. */
 export const COUPLES_QUERY = defineQuery(`
-  *[_type == "couple" && defined(slug.current)] | order(order asc, title asc) {
+  *[_type == "couple" && defined(slug.current)] | order(addedAt desc, title asc) {
     _id,
     title,
     "slug": slug.current,
     subtitle,
     venue,
     city,
-    placeBackground,
-    order,
-    categories,
-    cover,
+    addedAt,
     covers,
+    coverRatio,
+    featured{ publication, cover },
     clips[]{ asset->{ url, originalFilename, mimeType, size } },
     images
   }
@@ -28,11 +27,10 @@ export const COUPLE_BY_SLUG_QUERY = defineQuery(`
     subtitle,
     venue,
     city,
-    placeBackground,
-    order,
-    categories,
-    cover,
+    addedAt,
     covers,
+    coverRatio,
+    featured{ publication, cover },
     clips[]{ asset->{ url, originalFilename, mimeType, size } },
     images
   }

@@ -1,0 +1,286 @@
+{
+ "slug": "shlok-hashita",
+ "source": "~/Downloads/fourfold Assets",
+ "photos": [
+  {
+   "file": "HASHITA-SHLOK (BAHRAIN)/HS-025.jpg",
+   "width": 3016,
+   "height": 4528
+  },
+  {
+   "file": "HASHITA-SHLOK (BAHRAIN)/HS-035.jpg",
+   "width": 2917,
+   "height": 4380
+  },
+  {
+   "file": "HASHITA-SHLOK (BAHRAIN)/HS-0673.jpg",
+   "width": 4000,
+   "height": 6000
+  },
+  {
+   "file": "HASHITA-SHLOK (BAHRAIN)/HS-0707.jpg",
+   "width": 4000,
+   "height": 6000
+  },
+  {
+   "file": "HASHITA-SHLOK (BAHRAIN)/HS-534.jpg",
+   "width": 3016,
+   "height": 4528
+  },
+  {
+   "file": "HASHITA-SHLOK (BAHRAIN)/HS-536.jpg",
+   "width": 3016,
+   "height": 4528
+  },
+  {
+   "file": "HASHITA-SHLOK (BAHRAIN)/HS-59.jpg",
+   "width": 5464,
+   "height": 7650
+  },
+  {
+   "file": "HASHITA-SHLOK (BAHRAIN)/HS-562.jpg",
+   "width": 4528,
+   "height": 3016
+  },
+  {
+   "file": "HASHITA-SHLOK (BAHRAIN)/HS-62.jpg",
+   "width": 5464,
+   "height": 8192
+  },
+  {
+   "file": "HASHITA-SHLOK (BAHRAIN)/HS-63.jpg",
+   "width": 5464,
+   "height": 8192
+  },
+  {
+   "file": "HASHITA-SHLOK (BAHRAIN)/HS-30.jpg",
+   "width": 5464,
+   "height": 8192
+  },
+  {
+   "file": "HASHITA-SHLOK (BAHRAIN)/HS-34.jpg",
+   "width": 5464,
+   "height": 8192
+  },
+  {
+   "file": "HASHITA-SHLOK (BAHRAIN)/HS-45.jpg",
+   "width": 5464,
+   "height": 8192
+  },
+  {
+   "file": "HASHITA-SHLOK (BAHRAIN)/HS-50.jpg",
+   "width": 5464,
+   "height": 8192
+  },
+  {
+   "file": "HASHITA-SHLOK (BAHRAIN)/HS-332.jpg",
+   "width": 5464,
+   "height": 6891
+  },
+  {
+   "file": "HASHITA-SHLOK (BAHRAIN)/HS-09.jpg",
+   "width": 5198,
+   "height": 7277
+  },
+  {
+   "file": "HASHITA-SHLOK (BAHRAIN)/HS-10.jpg",
+   "width": 5464,
+   "height": 8192
+  },
+  {
+   "file": "HASHITA-SHLOK (BAHRAIN)/HS-11.jpg",
+   "width": 5464,
+   "height": 8192
+  },
+  {
+   "file": "HASHITA-SHLOK (BAHRAIN)/HS-13.jpg",
+   "width": 5464,
+   "height": 8192
+  },
+  {
+   "file": "HASHITA-SHLOK (BAHRAIN)/HS-16.jpg",
+   "width": 5464,
+   "height": 8192
+  },
+  {
+   "file": "HASHITA-SHLOK (BAHRAIN)/HS-265 copy.jpg",
+   "width": 5464,
+   "height": 8192
+  },
+  {
+   "file": "HASHITA-SHLOK (BAHRAIN)/HS-268 copy.jpg",
+   "width": 5464,
+   "height": 8192
+  },
+  {
+   "file": "HASHITA-SHLOK (BAHRAIN)/HS-0801.jpg",
+   "width": 6000,
+   "height": 4000
+  },
+  {
+   "file": "HASHITA-SHLOK (BAHRAIN)/HS-0811.jpg",
+   "width": 4000,
+   "height": 6000
+  },
+  {
+   "file": "HASHITA-SHLOK (BAHRAIN)/HS-113.jpg",
+   "width": 5464,
+   "height": 8192
+  },
+  {
+   "file": "HASHITA-SHLOK (BAHRAIN)/HS-118.jpg",
+   "width": 8192,
+   "height": 5464
+  },
+  {
+   "file": "HASHITA-SHLOK (BAHRAIN)/HS-156.jpg",
+   "width": 3016,
+   "height": 4528
+  },
+  {
+   "file": "HASHITA-SHLOK (BAHRAIN)/HS-157 copy.jpg",
+   "width": 5464,
+   "height": 7650
+  },
+  {
+   "file": "HASHITA-SHLOK (BAHRAIN)/HS-156 copy.jpg",
+   "width": 5464,
+   "height": 8192
+  },
+  {
+   "file": "HASHITA-SHLOK (BAHRAIN)/HS-162 copy.jpg",
+   "width": 5464,
+   "height": 8192
+  },
+  {
+   "file": "HASHITA-SHLOK (BAHRAIN)/HS-172 copy.jpg",
+   "width": 5464,
+   "height": 8192
+  },
+  {
+   "file": "HASHITA-SHLOK (BAHRAIN)/HS-175 copy.jpg",
+   "width": 5464,
+   "height": 8192
+  },
+  {
+   "file": "HASHITA-SHLOK (BAHRAIN)/HS-179 copy.jpg",
+   "width": 5464,
+   "height": 8192
+  },
+  {
+   "file": "HASHITA-SHLOK (BAHRAIN)/HS-180 copy.jpg",
+   "width": 5464,
+   "height": 8192
+  },
+  {
+   "file": "HASHITA-SHLOK (BAHRAIN)/HS-197 copy.jpg",
+   "width": 5464,
+   "height": 8192
+  },
+  {
+   "file": "HASHITA-SHLOK (BAHRAIN)/HS-388.jpg",
+   "width": 4608,
+   "height": 3072
+  },
+  {
+   "file": "HASHITA-SHLOK (BAHRAIN)/HS-227.jpg",
+   "width": 3016,
+   "height": 4528
+  },
+  {
+   "file": "HASHITA-SHLOK (BAHRAIN)/HS-077.jpg",
+   "width": 5464,
+   "height": 8192
+  },
+  {
+   "file": "HASHITA-SHLOK (BAHRAIN)/HS-078.jpg",
+   "width": 5464,
+   "height": 8192
+  },
+  {
+   "file": "HASHITA-SHLOK (BAHRAIN)/HS-080.jpg",
+   "width": 5464,
+   "height": 8192
+  },
+  {
+   "file": "HASHITA-SHLOK (BAHRAIN)/HS-426.jpg",
+   "width": 3072,
+   "height": 4608
+  },
+  {
+   "file": "HASHITA-SHLOK (BAHRAIN)/p-05.jpg",
+   "width": 5464,
+   "height": 8192
+  },
+  {
+   "file": "HASHITA-SHLOK (BAHRAIN)/HS-658.jpg",
+   "width": 3016,
+   "height": 4528
+  },
+  {
+   "file": "HASHITA-SHLOK (BAHRAIN)/SH34.jpg",
+   "width": 5464,
+   "height": 8192
+  },
+  {
+   "file": "HASHITA-SHLOK (BAHRAIN)/SH44.jpg",
+   "width": 5464,
+   "height": 8192
+  },
+  {
+   "file": "HASHITA-SHLOK (BAHRAIN)/SH48.jpg",
+   "width": 5464,
+   "height": 8192
+  },
+  {
+   "file": "HASHITA-SHLOK (BAHRAIN)/SH51.jpg",
+   "width": 5464,
+   "height": 8192
+  },
+  {
+   "file": "HASHITA-SHLOK (BAHRAIN)/SH61.jpg",
+   "width": 5464,
+   "height": 8192
+  },
+  {
+   "file": "HASHITA-SHLOK (BAHRAIN)/SH72.jpg",
+   "width": 5464,
+   "height": 8192
+  },
+  {
+   "file": "HASHITA-SHLOK (BAHRAIN)/SH79.jpg",
+   "width": 5464,
+   "height": 8192
+  },
+  {
+   "file": "HASHITA-SHLOK (BAHRAIN)/HS-68.jpg",
+   "width": 5464,
+   "height": 8192
+  },
+  {
+   "file": "HASHITA-SHLOK (BAHRAIN)/HS-259 copy.jpg",
+   "width": 5464,
+   "height": 8192
+  },
+  {
+   "file": "HASHITA-SHLOK (BAHRAIN)/HS-279 copy.jpg",
+   "width": 5464,
+   "height": 8192
+  },
+  {
+   "file": "HASHITA-SHLOK (BAHRAIN)/HS-281 copy.jpg",
+   "width": 5464,
+   "height": 8192
+  },
+  {
+   "file": "HASHITA-SHLOK (BAHRAIN)/HS-253 copy.jpg",
+   "width": 5464,
+   "height": 8192
+  },
+  {
+   "file": "HASHITA-SHLOK (BAHRAIN)/HS copy.jpg",
+   "width": 4669,
+   "height": 5770
+  }
+ ]
+}
