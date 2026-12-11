@@ -1,9 +1,14 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // The index of couples moved from /portfolio to /index; old links still land there.
+  // The index of couples lives at /couples. A page at /index would share its build files with the
+  // home page (stored as "index") and breaks the Vercel build, so /index and the old /portfolio
+  // only redirect here.
   async redirects() {
-    return [{ source: "/portfolio", destination: "/index", permanent: true }];
+    return [
+      { source: "/portfolio", destination: "/couples", permanent: true },
+      { source: "/index", destination: "/couples", permanent: true },
+    ];
   },
   // Lets phones on the same Wi-Fi open the dev server via the laptop's network address.
   allowedDevOrigins: ["192.168.*.*", "10.*.*.*", "*.local"],

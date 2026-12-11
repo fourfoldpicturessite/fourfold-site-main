@@ -13,7 +13,7 @@ export const SITE_URL =
 export const ROUTES = {
   HOME: "/",
   /** Every couple by name. The couples' own pages stay under /portfolio/<couple>. */
-  PORTFOLIO: "/index",
+  PORTFOLIO: "/couples",
   ABOUT: "/about",
   TESTIMONIALS: "/testimonials",
   CONTACT: "/inquire",
