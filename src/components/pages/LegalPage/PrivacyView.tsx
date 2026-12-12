@@ -1,28 +1,15 @@
 "use client";
 
-import Link from "next/link";
 import { useSiteSettings } from "@/components/layout/SiteSettingsProvider";
-import { ROUTES, SITE_NAME } from "@/lib/constants";
+import { SITE_NAME } from "@/lib/constants";
 import type { SiteSettings } from "@/lib/site-settings";
+import LegalLayout, { EmailLink, type LegalSection } from "./LegalLayout";
 
 const LAST_UPDATED = "12 October 2026";
 
-const LEGEND =
-  "font-logo-sub text-[0.6875rem] leading-none tracking-[0.14em] text-ink/45 uppercase md:text-xs";
-
 /** The policy's sections, with the studio's email and place from the CMS. */
-function sections(settings: SiteSettings): {
-  title: string;
-  body: React.ReactNode;
-}[] {
-  const email = (
-    <a
-      href={`mailto:${settings.email}`}
-      className="underline underline-offset-2 transition-colors hover:text-ink"
-    >
-      {settings.email}
-    </a>
-  );
+function sections(settings: SiteSettings): LegalSection[] {
+  const email = <EmailLink email={settings.email} />;
   return [
     {
       title: "Who we are",
@@ -130,46 +117,12 @@ function sections(settings: SiteSettings): {
 export default function PrivacyView() {
   const settings = useSiteSettings();
   return (
-    <article className="px-3 pt-32 pr-10 pb-24 md:px-[5vw] md:pt-40 md:pr-24 md:pb-32">
-      <header className="max-w-4xl">
-        <p className={LEGEND}>Legal</p>
-        <h1 className="mt-6 font-display text-[3.5rem] leading-[0.95] md:text-[min(7vw,13svh)]">
-          Privacy <span className="italic">policy</span>
-        </h1>
-        <p className="mt-8 max-w-xl font-display text-xl leading-snug text-ink/75 md:text-2xl">
-          Your story is personal. Here is, plainly, how we look after the
-          details you share with us.
-        </p>
-        <p className={`${LEGEND} mt-8`}>Last updated {LAST_UPDATED}</p>
-      </header>
-
-      <ol className="mt-16 md:mt-24">
-        {sections(settings).map(({ title, body }, index) => (
-          <li
-            key={title}
-            className="grid gap-4 border-t border-ink/15 py-8 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:gap-10 md:py-12"
-          >
-            <h2 className="flex items-baseline gap-4 font-logo text-lg leading-none font-bold tracking-[-0.01em] uppercase md:text-xl">
-              <span className="font-logo-sub text-[0.6875rem] tracking-[0.14em] text-ink/40 md:text-xs">
-                {String(index + 1).padStart(2, "0")}
-              </span>
-              {title}
-            </h2>
-            <div className="max-w-2xl space-y-4 font-display text-lg leading-relaxed text-ink/75 md:text-xl">
-              {body}
-            </div>
-          </li>
-        ))}
-      </ol>
-
-      <div className="border-t border-ink/15 pt-10 md:pt-14">
-        <Link
-          href={ROUTES.CONTACT}
-          className="font-logo text-sm font-bold tracking-[0.04em] uppercase underline-offset-4 hover:underline"
-        >
-          Start your inquiry &rarr;
-        </Link>
-      </div>
-    </article>
+    <LegalLayout
+      title="Privacy"
+      italic="policy"
+      lead="Your story is personal. Here is, plainly, how we look after the details you share with us."
+      lastUpdated={LAST_UPDATED}
+      sections={sections(settings)}
+    />
   );
 }

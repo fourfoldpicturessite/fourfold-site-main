@@ -160,6 +160,41 @@ export const aboutPage = defineType({
               type: "url",
             }),
             defineField({
+              name: "blurb",
+              title: "Line under the name",
+              type: "text",
+              rows: 2,
+              description:
+                'Leave empty for "A cover story for <publication>, filmed by Fourfold Pictures." Wrap words in *stars* for italics.',
+            }),
+            defineField({
+              name: "photos",
+              title: "Photographs",
+              type: "array",
+              description:
+                "Optional. Shown whole in a row beneath the story. Drag to reorder.",
+              of: [
+                defineArrayMember({
+                  type: "image",
+                  fields: [
+                    defineField({
+                      name: "alt",
+                      title: "What the photo shows",
+                      type: "string",
+                    }),
+                  ],
+                }),
+              ],
+              options: { layout: "grid" },
+            }),
+            defineField({
+              name: "photosCredit",
+              title: "Photographs by",
+              type: "string",
+              description:
+                'Who took the photographs, e.g. "@studioname". Shown under the row. Only add photos the studio has the right to show.',
+            }),
+            defineField({
               name: "credits",
               title: "Credits",
               type: "array",

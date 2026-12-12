@@ -104,7 +104,13 @@ export type CoverStory = {
   video: string;
   poster?: string;
   film: string;
+  /** The line under the name; when empty it reads "A cover story for <publication>…". */
+  blurb?: string;
   credits: readonly (readonly [string, string])[];
+  /** Photographs shown whole in a row beneath the story, e.g. from the wedding day. */
+  photos?: readonly { src: string; alt: string }[];
+  /** Who took those photographs, shown under the row, e.g. "@studioname". */
+  photosCredit?: string;
 };
 
 export type Article = {
@@ -150,6 +156,26 @@ const ABOUT_COVER_STORIES: CoverStory[] = [
       ["Hair", "@themadhurinakhale"],
       ["Set design", "@blingmushrooms"],
       ["Shot on", "Canon R6 Mark II"],
+    ],
+  },
+  {
+    name: "Parineeti & Raghav",
+    publication: "The Wedding",
+    issue: "Udaipur · September 2023",
+    video: "/videos/cover-stories/parineeti-raghav.mp4",
+    film: "https://www.instagram.com/p/Cxxpi4Hy6Ad/",
+    blurb:
+      "The wedding of Parineeti Chopra and Raghav Chadha, filmed by Fourfold Pictures.",
+    credits: [
+      ["Directed by", "@priyanka021 · @gauravs365"],
+      ["Film", "@fourfoldpictures"],
+      ["Bridal outfits & jewellery", "@manishmalhotra05"],
+      ["Groom outfit", "@pawansachdeva22"],
+      ["Styling", "@twofoldstyles"],
+      ["Wedding planned by", "@teneventsindia"],
+      ["Decor", "@rashinidhievents"],
+      ["Makeup", "@savleenmanchanda"],
+      ["Shot on", "Canon R6 & R5"],
     ],
   },
 ];

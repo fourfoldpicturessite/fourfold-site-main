@@ -296,7 +296,11 @@ type SanityAbout = {
         videoUrl?: string | null;
         poster?: SanityImageRef;
         film?: string | null;
+        blurb?: string | null;
         credits?: { role?: string | null; who?: string | null }[] | null;
+        photos?:
+          (NonNullable<SanityImageRef> & { alt?: string | null })[] | null;
+        photosCredit?: string | null;
       }[]
     | null;
   pressIntro?: string | null;
@@ -338,6 +342,20 @@ export const getAbout = cache(async (): Promise<AboutContent> => {
             video: story.videoUrl,
             poster: imageUrl(story.poster, "", 1200) || undefined,
             film: story.film?.trim() ?? "",
+            blurb: story.blurb?.trim() || undefined,
+            photos: (story.photos ?? []).flatMap((photo, photoIndex) =>
+              photo.asset
+                ? [
+                    {
+                      src: imageUrl(photo, "", 1800),
+                      alt:
+                        photo.alt?.trim() ||
+                        `${story.name?.trim()}, photograph ${photoIndex + 1}`,
+                    },
+                  ]
+                : [],
+            ),
+            photosCredit: story.photosCredit?.trim() || undefined,
             credits: (story.credits ?? []).flatMap((credit) =>
               credit.role?.trim() && credit.who?.trim()
                 ? [[credit.role.trim(), credit.who.trim()] as const]

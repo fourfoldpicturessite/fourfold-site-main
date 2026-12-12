@@ -246,79 +246,115 @@ export default function AboutView({ content }: { content: AboutContent }) {
         className={cn(GUTTER, "border-t border-ink/10 py-20 md:py-[14svh]")}
       >
         <Reveal>
-          <p className={cn(LABEL, "text-ink/50")}>Cover stories</p>
+          <p className={cn(LABEL, "text-ink/50")}>
+            Cover stories &amp; weddings
+          </p>
           <h2 className="mt-6 font-display text-[12vw] leading-[1] tracking-[-0.01em] md:text-[min(5vw,9svh)]">
-            On the <span className="italic">cover</span>
+            In the <span className="italic">spotlight</span>
           </h2>
         </Reveal>
 
         <ul className="mt-14 space-y-20 md:mt-20 md:space-y-[14svh]">
           {content.coverStories.map((story) => (
-            <li
-              key={story.video}
-              className="grid gap-10 md:grid-cols-[minmax(0,24vw)_minmax(0,1fr)] md:items-end md:gap-[6vw] md:pl-[12vw]"
-            >
-              <CoverFilm
-                src={story.video}
-                poster={story.poster}
-                label={`${story.name}'s cover story for ${story.publication}, filmed by Fourfold Pictures`}
-                className="aspect-[9/16] w-full"
-              />
-              <div className="md:pb-2">
-                <Reveal>
-                  <p className={cn(LABEL, "text-ink/50")}>
-                    {story.publication} &middot; {story.issue}
-                  </p>
-                  <h3 className="mt-5 font-display text-[10vw] leading-[1.02] md:text-[min(4vw,7.5svh)]">
-                    {story.name.split(" ")[0]}{" "}
-                    <span className="italic">
-                      {story.name.split(" ").slice(1).join(" ")}
-                    </span>
-                  </h3>
-                  <p className="mt-5 max-w-md font-display text-lg leading-relaxed text-ink/65 md:text-xl md:leading-relaxed">
-                    A cover story for{" "}
-                    <span className="italic">{story.publication}</span>, filmed
-                    by Fourfold Pictures.
-                  </p>
-                  <a
-                    href={story.film}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="group mt-7 inline-flex items-center gap-3 border-b border-ink/40 pb-1.5 font-brand-sub text-[0.6875rem] leading-none font-medium tracking-[0.22em] uppercase transition-colors hover:border-ink md:text-xs"
-                  >
-                    <RollingLabel words={["Watch the film"]} />
-                    <span
-                      aria-hidden="true"
-                      className="transition-transform duration-500 group-hover:translate-x-1"
+            <li key={story.name + story.video}>
+              <div className="grid gap-10 md:grid-cols-[minmax(0,24vw)_minmax(0,1fr)] md:items-end md:gap-[6vw] md:pl-[12vw]">
+                <CoverFilm
+                  src={story.video}
+                  poster={story.poster}
+                  label={
+                    story.blurb ||
+                    `${story.name}'s cover story for ${story.publication}, filmed by Fourfold Pictures`
+                  }
+                  className="aspect-[9/16] w-full"
+                />
+                <div className="md:pb-2">
+                  <Reveal>
+                    <p className={cn(LABEL, "text-ink/50")}>
+                      {story.publication} &middot; {story.issue}
+                    </p>
+                    <h3 className="mt-5 font-display text-[10vw] leading-[1.02] md:text-[min(4vw,7.5svh)]">
+                      {story.name.split(" ")[0]}{" "}
+                      <span className="italic">
+                        {story.name.split(" ").slice(1).join(" ")}
+                      </span>
+                    </h3>
+                    <p className="mt-5 max-w-md font-display text-lg leading-relaxed text-ink/65 md:text-xl md:leading-relaxed">
+                      {story.blurb ? (
+                        withItalics(story.blurb)
+                      ) : (
+                        <>
+                          A cover story for{" "}
+                          <span className="italic">{story.publication}</span>,
+                          filmed by Fourfold Pictures.
+                        </>
+                      )}
+                    </p>
+                    <a
+                      href={story.film}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="group mt-7 inline-flex items-center gap-3 border-b border-ink/40 pb-1.5 font-brand-sub text-[0.6875rem] leading-none font-medium tracking-[0.22em] uppercase transition-colors hover:border-ink md:text-xs"
                     >
-                      &rarr;
-                    </span>
-                    <span className="sr-only">
-                      {" "}
-                      on Instagram (opens in a new tab)
-                    </span>
-                  </a>
-                </Reveal>
-                <Reveal delay={150}>
-                  <dl className="mt-10 grid max-w-xl grid-cols-[auto_1fr] gap-x-8 gap-y-3 border-t border-ink/15 pt-6">
-                    {story.credits.map(([role, who], creditIndex) => (
-                      <div key={creditIndex} className="contents">
-                        <dt
-                          className={cn(
-                            LABEL,
-                            "pt-1 leading-relaxed text-ink/45",
-                          )}
-                        >
-                          {role}
-                        </dt>
-                        <dd className="font-display text-base text-ink/80 md:text-lg">
-                          {who}
-                        </dd>
-                      </div>
-                    ))}
-                  </dl>
-                </Reveal>
+                      <RollingLabel words={["Watch the film"]} />
+                      <span
+                        aria-hidden="true"
+                        className="transition-transform duration-500 group-hover:translate-x-1"
+                      >
+                        &rarr;
+                      </span>
+                      <span className="sr-only">
+                        {" "}
+                        on Instagram (opens in a new tab)
+                      </span>
+                    </a>
+                  </Reveal>
+                  <Reveal delay={150}>
+                    <dl className="mt-10 grid max-w-xl grid-cols-[auto_1fr] gap-x-8 gap-y-3 border-t border-ink/15 pt-6">
+                      {story.credits.map(([role, who], creditIndex) => (
+                        <div key={creditIndex} className="contents">
+                          <dt
+                            className={cn(
+                              LABEL,
+                              "pt-1 leading-relaxed text-ink/45",
+                            )}
+                          >
+                            {role}
+                          </dt>
+                          <dd className="font-display text-base text-ink/80 md:text-lg">
+                            {who}
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </Reveal>
+                </div>
               </div>
+
+              {/* The day's photographs, each shown whole, credited to whoever took them. */}
+              {story.photos && story.photos.length > 0 ? (
+                <div className="mt-12 md:mt-[8svh] md:pl-[12vw]">
+                  <ul className="grid grid-cols-2 gap-2 md:grid-cols-3 md:gap-3 lg:grid-cols-6">
+                    {story.photos.map((photo, photoIndex) => (
+                      <li key={photo.src}>
+                        <RevealPhoto
+                          src={photo.src}
+                          alt={photo.alt}
+                          sizes="(min-width: 1024px) 15vw, (min-width: 768px) 28vw, 50vw"
+                          drift={false}
+                          reveal="develop"
+                          delay={(photoIndex % 6) * 90}
+                          className="aspect-[1440/1799] w-full"
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                  {story.photosCredit ? (
+                    <p className={cn(LABEL, "mt-5 text-ink/45")}>
+                      Photographs &middot; {story.photosCredit}
+                    </p>
+                  ) : null}
+                </div>
+              ) : null}
             </li>
           ))}
         </ul>

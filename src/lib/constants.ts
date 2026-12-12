@@ -48,10 +48,10 @@ export const FOOTER_LINKS: readonly NavLink[] = [
   { label: "FAQ", href: ROUTES.FAQ },
 ];
 
-/** Email and phone are placeholders until the studio's real details are confirmed. */
+/** The studio's contact details; the CMS (Contact, social & footer) overrides them. */
 export const CONTACT_DETAILS = {
-  email: "hello@yourdomain.com",
-  phone: "+91 00000 00000",
+  email: "hello@fourfoldpictures.com",
+  phone: "+91 77382 51867",
   city: "India",
 } as const;
 
@@ -76,8 +76,8 @@ export const WEBSITE_CREDIT = {
 export type SocialLink = { name: string; href: string };
 
 export const SOCIAL_LINKS: readonly SocialLink[] = [
-  { name: "Instagram", href: "https://www.instagram.com/" },
-  { name: "Facebook", href: "https://www.facebook.com/" },
+  { name: "Instagram", href: "https://www.instagram.com/fourfoldpictures/" },
+  { name: "Facebook", href: "https://www.facebook.com/fourfoldpictures/" },
 ];
 
 /* --------------------------------- Images --------------------------------- */

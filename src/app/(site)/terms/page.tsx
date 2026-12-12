@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
-import PlaceholderView from "@/components/pages/PlaceholderPage/PlaceholderView";
+import TermsView from "@/components/pages/LegalPage/TermsView";
 
 export const metadata: Metadata = {
   title: "Terms & Conditions",
+  description:
+    "The terms for using the Fourfold Pictures website and the photographs and films on it.",
 };
 
 export default function Page() {
-  return <PlaceholderView title="Terms & Conditions" />;
+  return <TermsView />;
 }
