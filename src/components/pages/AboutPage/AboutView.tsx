@@ -5,7 +5,8 @@ import { useCallback, useRef, useState } from "react";
 import Reveal from "@/components/common/Reveal";
 import RollingLabel from "@/components/common/RollingLabel";
 import { SITE_NAME } from "@/lib/constants";
-import type { AboutContent } from "@/lib/page-content";
+import PressLogos from "@/components/common/PressLogos";
+import type { AboutContent, Award } from "@/lib/page-content";
 import { withItalics } from "@/lib/withItalics";
 import { useReveal } from "@/lib/useReveal";
 import { cn } from "@/lib/utils";
@@ -16,6 +17,69 @@ import { useScrollProgress } from "./useScrollProgress";
 const LABEL =
   "font-brand-sub text-[0.625rem] leading-none font-medium tracking-[0.24em] uppercase md:text-[0.6875rem]";
 const GUTTER = "px-4 md:px-[5vw]";
+
+/**
+ * One award: its own badge, shown whole, or, when it has none, a quiet seal drawn from the words
+ * (a double hairline ring) so every award sits in the row at the same size.
+ */
+function AwardBadge({ award }: { award: Award }) {
+  const label = [award.from, award.title, award.year]
+    .filter(Boolean)
+    .join(", ");
+  const face = award.badge ? (
+    // eslint-disable-next-line @next/next/no-img-element -- badges are often SVG, drawn as they are
+    <img
+      src={award.badge}
+      alt={label}
+      loading="lazy"
+      className="size-full object-contain"
+    />
+  ) : (
+    <span
+      role="img"
+      aria-label={label}
+      className="flex size-full flex-col items-center justify-center rounded-full border border-ink/30 p-[9%] text-center outline outline-1 outline-offset-[-7%] outline-ink/15"
+    >
+      <span
+        aria-hidden="true"
+        className="font-brand-sub text-[0.5rem] leading-snug font-medium tracking-[0.22em] text-ink/60 uppercase md:text-[0.5625rem]"
+      >
+        {award.from}
+      </span>
+      <span
+        aria-hidden="true"
+        className="mt-2 font-display text-[0.95rem] leading-[1.1] italic md:text-[clamp(0.95rem,1.15vw,1.25rem)]"
+      >
+        {award.title}
+      </span>
+      {award.year ? (
+        <span
+          aria-hidden="true"
+          className="mt-2 font-brand-sub text-[0.5rem] leading-none font-medium tracking-[0.22em] text-ink/60 md:text-[0.5625rem]"
+        >
+          {award.year}
+        </span>
+      ) : null}
+    </span>
+  );
+  return (
+    <div className="aspect-square w-full">
+      {award.href ? (
+        <a
+          href={award.href}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="block size-full transition-opacity duration-500 hover:opacity-75"
+        >
+          {face}
+          <span className="sr-only"> (opens in a new tab)</span>
+        </a>
+      ) : (
+        face
+      )}
+    </div>
+  );
+}
 
 /**
  * A photograph that wipes up into view, settles from a slight zoom, then drifts gently against
@@ -125,7 +189,7 @@ export default function AboutView({ content }: { content: AboutContent }) {
        * The opening: the founders' portrait on white, running down into a band of #101010; their
        * names set vertically beside it, and their story, in brief, signed at the foot.
        */}
-      <section className="relative overflow-hidden bg-[#101010] pt-32 pb-16 md:pt-[14svh] md:pb-[12svh]">
+      <section className="relative isolate overflow-hidden bg-[#101010] pt-32 pb-16 md:pt-[14svh] md:pb-[12svh]">
         <div
           aria-hidden="true"
           className="absolute inset-x-0 top-0 bottom-[40vw] bg-canvas md:bottom-[24%]"
@@ -150,12 +214,37 @@ export default function AboutView({ content }: { content: AboutContent }) {
             </p>
           </Reveal>
 
-          <div className="text-ink">
+          <div className="relative text-ink">
+            {/*
+             * The white always reaches a little below the signature, whatever the screen's shape,
+             * so the words never run onto the dark band; the band still crosses the portrait.
+             */}
+            <div
+              aria-hidden="true"
+              className="absolute -inset-x-[100vw] -top-[100vh] -bottom-[min(4vw,7svh)] -z-10 hidden bg-canvas md:block"
+            />
             <Reveal>
               <h1 className={cn(LABEL, "text-ink/50")}>
                 About &middot; {SITE_NAME}
               </h1>
             </Reveal>
+            {/* Gaurav's ambassadorship: the brand's own wordmark, quiet, under the page title. */}
+            {content.ambassadorLine ? (
+              <Reveal delay={80}>
+                <div className="mt-6 flex items-center gap-4 border-b border-ink/15 pb-6 md:mt-7 md:gap-[1.2vw] md:pb-7">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- a small SVG wordmark */}
+                  <img
+                    src={content.ambassadorLogo}
+                    alt="Canon"
+                    className="h-[1.1rem] w-auto md:h-[min(1.25vw,2.4svh)]"
+                  />
+                  <span aria-hidden="true" className="h-3.5 w-px bg-ink/25" />
+                  <p className={cn(LABEL, "text-ink/60")}>
+                    {content.ambassadorLine}
+                  </p>
+                </div>
+              </Reveal>
+            ) : null}
             <div className="mt-7 space-y-5 md:mt-8">
               {content.story.map((paragraph, index) => (
                 <Reveal key={index} delay={120 + index * 100}>
@@ -382,11 +471,15 @@ export default function AboutView({ content }: { content: AboutContent }) {
           </Reveal>
         </div>
 
-        <ul className="mt-14 grid grid-cols-2 gap-x-3 gap-y-10 md:mt-20 md:grid-cols-4 md:gap-x-[1.6vw]">
+        {/* Two to a row on phones, four on desktop; a short last row sits centred. */}
+        <ul className="mt-14 flex flex-wrap items-start justify-center gap-x-3 gap-y-10 md:mt-20 md:gap-x-[1.6vw]">
           {content.press.map((feature, index) => (
             <li
               key={`${feature.src}-${index}`}
-              className={cn(index % 2 === 1 && "mt-10 md:mt-[7vw]")}
+              className={cn(
+                "w-[calc((100%-0.75rem)/2)] md:w-[calc((100%-4.8vw)/4)]",
+                index % 2 === 1 && "mt-10 md:mt-[7vw]",
+              )}
             >
               <figure>
                 <RevealPhoto
@@ -412,9 +505,52 @@ export default function AboutView({ content }: { content: AboutContent }) {
             </li>
           ))}
         </ul>
+      </section>
 
-        {/* The articles themselves, one to a line, each opening on the magazine's site. */}
-        <div className="mt-24 md:mt-[16svh]">
+      {/* Honours: the awards as badges, then every publication's wordmark, between the tear sheets and the articles. */}
+      <section
+        aria-label="Awards and press"
+        className={cn(GUTTER, "border-t border-ink/10 py-20 md:py-[14svh]")}
+      >
+        {content.awards.length > 0 ? (
+          <>
+            <Reveal>
+              <p className={cn(LABEL, "text-center text-ink/50")}>Honours</p>
+            </Reveal>
+            <ul className="mx-auto mt-10 grid max-w-5xl grid-cols-2 gap-x-8 gap-y-10 md:mt-14 md:flex md:flex-wrap md:justify-center md:gap-x-[3.5vw]">
+              {content.awards.map((award, index) => (
+                <li
+                  key={`${award.from}-${award.title}`}
+                  className="mx-auto w-full max-w-[10.5rem] md:w-[min(13vw,12rem)] md:max-w-none"
+                >
+                  <Reveal delay={index * 110}>
+                    <AwardBadge award={award} />
+                  </Reveal>
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : null}
+        <Reveal>
+          <p
+            className={cn(
+              LABEL,
+              "text-center text-ink/50",
+              content.awards.length > 0 && "mt-20 md:mt-[12svh]",
+            )}
+          >
+            As featured in
+          </p>
+        </Reveal>
+        <PressLogos className="mx-auto mt-10 max-w-6xl text-ink/80 md:mt-14" />
+      </section>
+
+      {/* The articles themselves, one to a line, each opening on the magazine's site. */}
+      <section
+        aria-label="Read the features"
+        className={cn(GUTTER, "border-t border-ink/10 py-20 md:py-[14svh]")}
+      >
+        <div>
           <Reveal>
             <p className={cn(LABEL, "text-ink/50")}>Read the features</p>
           </Reveal>

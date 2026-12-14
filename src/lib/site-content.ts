@@ -3,6 +3,7 @@ import {
   fetchOrNull,
   imageSize,
   imageUrl,
+  originalUrl,
   pick,
   pickList,
   type SanityImageRef,
@@ -278,6 +279,8 @@ type SanityAbout = {
   namesVertical?: string | null;
   story?: (string | null)[] | null;
   signature?: string | null;
+  ambassadorLine?: string | null;
+  ambassadorLogo?: SanityImageRef;
   recognitionCover?: SanityImageRef;
   recognitionLabel?: string | null;
   recognitionHeading?: string | null;
@@ -286,6 +289,15 @@ type SanityAbout = {
   awardLabel?: string | null;
   awardTitle?: string | null;
   awardBody?: string | null;
+  awards?:
+    | {
+        from?: string | null;
+        title?: string | null;
+        year?: string | null;
+        badge?: SanityImageRef;
+        href?: string | null;
+      }[]
+    | null;
   statement?: string | null;
   statementBy?: string | null;
   coverStories?:
@@ -365,6 +377,19 @@ export const getAbout = cache(async (): Promise<AboutContent> => {
         ]
       : [],
   );
+  const awards = (doc.awards ?? []).flatMap((award) =>
+    award.from?.trim() && award.title?.trim()
+      ? [
+          {
+            from: award.from.trim(),
+            title: award.title.trim(),
+            year: award.year?.trim() || undefined,
+            badge: originalUrl(award.badge) || undefined,
+            href: award.href?.trim() || undefined,
+          },
+        ]
+      : [],
+  );
   const press = (doc.press ?? []).flatMap((feature) =>
     feature.asset && feature.name?.trim()
       ? [{ name: feature.name.trim(), src: imageUrl(feature, "", 1400) }]
@@ -389,6 +414,12 @@ export const getAbout = cache(async (): Promise<AboutContent> => {
     namesVertical: pick(doc.namesVertical, d.namesVertical),
     story: pickList(doc.story, d.story),
     signature: pick(doc.signature, d.signature),
+    // An empty line in the CMS is a deliberate "hide"; only a missing field falls back.
+    ambassadorLine:
+      doc.ambassadorLine === undefined || doc.ambassadorLine === null
+        ? d.ambassadorLine
+        : doc.ambassadorLine.trim(),
+    ambassadorLogo: originalUrl(doc.ambassadorLogo) || d.ambassadorLogo,
     recognitionCover: imageUrl(doc.recognitionCover, d.recognitionCover),
     recognitionLabel: pick(doc.recognitionLabel, d.recognitionLabel),
     recognitionHeading: pick(doc.recognitionHeading, d.recognitionHeading),
@@ -397,6 +428,7 @@ export const getAbout = cache(async (): Promise<AboutContent> => {
     awardLabel: pick(doc.awardLabel, d.awardLabel),
     awardTitle: pick(doc.awardTitle, d.awardTitle),
     awardBody: pick(doc.awardBody, d.awardBody),
+    awards: awards.length > 0 ? awards : d.awards,
     statement: pick(doc.statement, d.statement),
     statementBy: pick(doc.statementBy, d.statementBy),
     coverStories: coverStories.length > 0 ? coverStories : d.coverStories,

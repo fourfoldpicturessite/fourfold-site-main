@@ -42,6 +42,22 @@ export const aboutPage = defineType({
       group: "founders",
     }),
     defineField({
+      name: "ambassadorLine",
+      title: "Brand ambassador, line",
+      type: "string",
+      description:
+        "At the top of the page, under its title, beside the brand's logo, e.g. \"Brand Ambassador · Gaurav Shukla\". Leave empty to hide it.",
+      group: "founders",
+    }),
+    defineField({
+      name: "ambassadorLogo",
+      title: "Brand ambassador, logo",
+      type: "image",
+      description:
+        "The brand's wordmark in black on a transparent background (SVG or PNG). Leave empty to keep the Canon wordmark.",
+      group: "founders",
+    }),
+    defineField({
       name: "statement",
       title: "Gaurav's words",
       type: "text",
@@ -111,6 +127,58 @@ export const aboutPage = defineType({
       type: "text",
       rows: 2,
       group: "recognition",
+    }),
+    defineField({
+      name: "awards",
+      title: "Awards (badges row)",
+      type: "array",
+      description:
+        "Shown as a row of badges near the end of the page, above the press logos. Add the award's own badge if it has one; without a badge, a simple seal is drawn from the words.",
+      group: "recognition",
+      of: [
+        defineArrayMember({
+          type: "object",
+          name: "award",
+          fields: [
+            defineField({
+              name: "from",
+              title: "Given by",
+              type: "string",
+              description: 'e.g. "Wezoree" or "Manifest Black Book".',
+              validation: (rule) => rule.required(),
+            }),
+            defineField({
+              name: "title",
+              title: "Award",
+              type: "string",
+              description: 'e.g. "Top 15 Wedding Photographers in India".',
+              validation: (rule) => rule.required(),
+            }),
+            defineField({
+              name: "year",
+              title: "Year",
+              type: "string",
+              description: "Optional.",
+            }),
+            defineField({
+              name: "badge",
+              title: "Badge",
+              type: "image",
+              description:
+                "Optional. The award's own badge (PNG or SVG), shown whole.",
+            }),
+            defineField({
+              name: "href",
+              title: "Link",
+              type: "url",
+              description: "Optional: where the award can be seen.",
+            }),
+          ],
+          preview: {
+            select: { title: "title", subtitle: "from", media: "badge" },
+          },
+        }),
+      ],
     }),
     defineField({
       name: "coverStories",

@@ -124,6 +124,16 @@ export type Article = {
 
 export type PressFeature = { name: string; src: string };
 
+export type Award = {
+  /** Who gave it, e.g. "Wezoree". */
+  from: string;
+  title: string;
+  year?: string;
+  /** The award's own badge; without one, a seal is drawn from the words. */
+  badge?: string;
+  href?: string;
+};
+
 const ABOUT_FOUNDERS_PHOTO = "/images/about/gaurav-priyanka-garden-1800.jpg";
 const ABOUT_FOUNDERS_COVER = "/images/about/gaurav-priyanka-dwp-insider.jpg";
 
@@ -187,6 +197,14 @@ const ABOUT_COVER_STORIES: CoverStory[] = [
 const ABOUT_ARTICLES: Article[] = [
   {
     publication: "VOGUE India",
+    date: "December 2026",
+    headline:
+      "This couple kept their wedding outfits a secret from eachother until their nikah",
+    href: "https://www.vogue.in/gallery/this-couple-kept-their-wedding-outfits-a-secret-from-eachother-until-their-nikah",
+    site: "vogue.in",
+  },
+  {
+    publication: "VOGUE India",
     note: "In collaboration",
     date: "February 2026",
     headline:
@@ -212,6 +230,14 @@ const ABOUT_ARTICLES: Article[] = [
   },
   {
     publication: "VOGUE India",
+    date: "December 2024",
+    headline:
+      "The Kerala wedding of designer Gaurav Khanijo balanced old-school romance and tradition",
+    href: "https://www.vogue.in/gallery/the-kerala-wedding-of-designer-gaurav-khanijo-balanced-old-school-romance-and-tradition",
+    site: "vogue.in",
+  },
+  {
+    publication: "VOGUE India",
     date: "January 2024",
     headline:
       "Influencer Sakshi Sindwani\u2019s wedding wardrobe had custom creations by the country\u2019s biggest designers",
@@ -220,8 +246,36 @@ const ABOUT_ARTICLES: Article[] = [
   },
 ];
 
+/** Awards and lists, newest first, shown as a row of badges above the press logos. */
+const ABOUT_AWARDS: Award[] = [
+  {
+    from: "Manifest Black Book",
+    title: "The Best Wedding Photographers",
+    year: "2026",
+  },
+  {
+    from: "Wezoree",
+    title: "Top 15 Wedding Photographers in India",
+    year: "2026",
+    badge: "/images/about/awards/wezoree-top-15-2026.svg",
+    href: "https://wezoree.com/in/vendors/profile/12376-photographers-fourfold-pictures/awards/",
+  },
+  {
+    from: "DWP Insider Powerlist",
+    title: "Top 50 Global Destination Wedding Photographers",
+  },
+  {
+    from: "Wezoree",
+    title: "Top 10 Photographers in India",
+    year: "2024",
+    badge: "/images/about/awards/wezoree-top-10-2024.svg",
+    href: "https://wezoree.com/in/vendors/profile/12376-photographers-fourfold-pictures/awards/",
+  },
+];
+
 /** Publications that have featured Fourfold's weddings. */
 const ABOUT_PRESS: PressFeature[] = [
+  { name: "MANIFEST", src: "/images/about/press/manifest-feature.jpg" },
   { name: "ELLE", src: "/images/about/press/elle-feature.jpg" },
   { name: "VOGUE", src: "/images/about/press/vogue-feature.jpg" },
   {
@@ -256,6 +310,10 @@ export type AboutContent = {
   namesVertical: string;
   story: readonly string[];
   signature: string;
+  /** "Brand Ambassador · Gaurav Shukla"; empty hides the line and logo. */
+  ambassadorLine: string;
+  /** The brand's wordmark, black on transparent. */
+  ambassadorLogo: string;
   recognitionCover: string;
   recognitionLabel: string;
   /** *stars* set a phrase in italics. */
@@ -265,6 +323,7 @@ export type AboutContent = {
   awardLabel: string;
   awardTitle: string;
   awardBody: string;
+  awards: readonly Award[];
   statement: string;
   statementBy: string;
   coverStories: readonly CoverStory[];
@@ -278,6 +337,8 @@ export const DEFAULT_ABOUT: AboutContent = {
   namesVertical: "Gaurav & Priyanka",
   story: ABOUT_STORY,
   signature: "Gaurav & Priyanka Shukla",
+  ambassadorLine: "Brand Ambassador \u00b7 Gaurav Shukla",
+  ambassadorLogo: "/images/about/brands/canon.svg",
   recognitionCover: ABOUT_FOUNDERS_COVER,
   recognitionLabel: "Recognition \u00b7 DWP Insider Powerlist",
   recognitionHeading: "Top 50 Global *Destination* Wedding Photographers",
@@ -289,12 +350,13 @@ export const DEFAULT_ABOUT: AboutContent = {
   awardTitle: "Top 15 Wedding Photographers *in India*",
   awardBody:
     "Named among the top 15 in India for 2026, following a Top 10 placement in 2024.",
+  awards: ABOUT_AWARDS,
   statement:
     "\u201cFourfold is more than a name. It\u2019s a reflection of how I see life, layered with *style, story* and *soul.\u201d*",
   statementBy: "Gaurav Shukla",
   coverStories: ABOUT_COVER_STORIES,
   pressIntro:
-    "Weddings we\u2019ve filmed and photographed, as they appeared in *ELLE*, *VOGUE*, *Cond\u00e9 Nast Traveler*, *FEMINA* and *WEZOREE*.",
+    "Weddings we\u2019ve filmed and photographed, as they appeared in *ELLE*, *VOGUE*, *Cond\u00e9 Nast Traveler*, *FEMINA*, *MANIFEST* and *WEZOREE*.",
   press: ABOUT_PRESS,
   articles: ABOUT_ARTICLES,
 };

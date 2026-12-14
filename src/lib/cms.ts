@@ -53,6 +53,19 @@ export function imageSize(image: SanityImageRef | undefined) {
 }
 
 /** A sharp address for a CMS image, or the fallback when there's no image. */
+/**
+ * The file exactly as uploaded, untouched: for badges and other SVGs, which the image service
+ * would otherwise turn into a small bitmap.
+ */
+export function originalUrl(image: SanityImageRef | undefined) {
+  if (!image?.asset) return "";
+  try {
+    return urlForImage(image).url();
+  } catch {
+    return "";
+  }
+}
+
 export function imageUrl(
   image: SanityImageRef | undefined,
   fallback: string,

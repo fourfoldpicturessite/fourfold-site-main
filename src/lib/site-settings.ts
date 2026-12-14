@@ -66,6 +66,10 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
     logo("Condé Nast Traveler", "conde-nast-traveler", 2.729, 1.15),
     logo("Femina", "femina", 5.01, 0.8),
     logo("Khush", "khush", 3.683, 1.2),
+    logo("Brides Today", "brides-today", 3.217, 1.2),
+    logo("Manifest", "manifest", 3.983, 1.05),
+    logo("DWP Insider", "dwp-insider", 3.321, 1.5),
+    logo("WeddingSutra", "weddingsutra", 12.983, 0.48),
     logo("Wezoree", "wezoree", 6.3, 0.62),
   ],
   notFound: {
