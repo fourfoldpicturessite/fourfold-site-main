@@ -32,25 +32,36 @@ export default function FooterWordmark() {
   const rootRef = useRef<HTMLDivElement>(null);
   const [covers, setCovers] = useState<string[]>([]);
   const [active, setActive] = useState(0);
-  /** Highest index mounted so far; photos load one step ahead of the one on show. */
+  /** Highest index mounted so far; photos load ahead of the one on show. */
   const [loaded, setLoaded] = useState(1);
   const [onScreen, setOnScreen] = useState(false);
 
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
+    // Choose and start fetching the photos while the visitor is still a couple of screens above,
+    // so they are already in the letters when the name scrolls into view.
+    const approach = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        setCovers((current) => (current.length ? current : pickCovers()));
+        approach.disconnect();
+      },
+      { rootMargin: "0px 0px 200% 0px" },
+    );
     const observer = new IntersectionObserver(
       ([entry]) => {
         setOnScreen(entry.isIntersecting);
-        if (entry.isIntersecting) {
-          setCovers((current) => (current.length ? current : pickCovers()));
-        }
         if (entry.intersectionRatio >= 0.4) root.dataset.inview = "";
       },
       { threshold: [0, 0.4] },
     );
+    approach.observe(root);
     observer.observe(root);
-    return () => observer.disconnect();
+    return () => {
+      approach.disconnect();
+      observer.disconnect();
+    };
   }, []);
 
   useEffect(() => {
@@ -78,12 +89,14 @@ export default function FooterWordmark() {
       {/* The outgoing photo stays opaque beneath the incoming one, so the letters never wash out mid-fade. */}
       {/* Inset so a sub-pixel sliver of photo can't peek past the white plate's edge while scaling. */}
       <div className="absolute inset-1 overflow-hidden [filter:brightness(0.62)_contrast(1.08)]">
-        {covers.slice(0, loaded + 1).map((src, index) => (
+        {covers.slice(0, loaded + 2).map((src, index) => (
           <Image
             key={src}
             src={src}
             alt=""
             fill
+            // Fetched as soon as they are chosen, not when the browser judges them near.
+            loading="eager"
             quality={90}
             sizes="(min-width: 768px) 70vw, 100vw"
             data-active={index === active ? "" : undefined}

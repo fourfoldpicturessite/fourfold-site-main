@@ -173,32 +173,33 @@ export default function SiteFooter() {
             type="button"
             onClick={backToTop}
             aria-label="Back to top"
-            className="group cursor-pointer tracking-[inherit] uppercase transition-colors duration-300 hover:text-footer-text"
+            className="group cursor-pointer py-3 tracking-[inherit] uppercase transition-colors duration-300 hover:text-footer-text"
           >
             <RollingLabel words={["Back to top \u2191"]} />
           </button>
-          <p className="mt-6 flex items-center gap-3">
+          {/* Each link carries padding, so the small capitals are easy to tap one at a time. */}
+          <p className="flex items-center gap-1">
             {settings.socialLinks.map(({ name, href }, index) => (
-              <span key={name} className="flex items-center gap-3">
+              <span key={name} className="flex items-center gap-1">
                 {index > 0 ? <span aria-hidden="true">&middot;</span> : null}
                 <a
                   href={href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="transition-colors duration-300 hover:text-footer-text"
+                  className="px-2 py-2.5 transition-colors duration-300 hover:text-footer-text"
                 >
                   {name}
                 </a>
               </span>
             ))}
           </p>
-          <p className="mt-3.5 flex items-center gap-3">
+          <p className="flex items-center gap-1">
             {LEGAL_LINKS.map(({ label, href }, index) => (
-              <span key={href} className="flex items-center gap-3">
+              <span key={href} className="flex items-center gap-1">
                 {index > 0 ? <span aria-hidden="true">&middot;</span> : null}
                 <Link
                   href={href}
-                  className="transition-colors duration-300 hover:text-footer-text"
+                  className="px-2 py-2.5 transition-colors duration-300 hover:text-footer-text"
                 >
                   {label}
                 </Link>
@@ -207,7 +208,7 @@ export default function SiteFooter() {
           </p>
           <span
             aria-hidden="true"
-            className="my-6 block h-px w-10 bg-footer-text/20"
+            className="mt-3.5 mb-6 block h-px w-10 bg-footer-text/20"
           />
           <p>
             &copy; {new Date().getFullYear()} {SITE_NAME}

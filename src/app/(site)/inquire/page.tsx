@@ -4,6 +4,8 @@ import { getInquire } from "@/lib/site-content";
 
 export const metadata: Metadata = {
   title: "Inquire",
+  description:
+    "Begin your inquiry with Fourfold Pictures: share your dates, venue and story for wedding films and photography in India and worldwide.",
 };
 
 export default async function Page() {

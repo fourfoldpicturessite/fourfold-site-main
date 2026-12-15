@@ -132,7 +132,7 @@ export default function InquirePhone({ error }: { error?: string }) {
             }}
             placeholder="Search country or code"
             aria-label="Search country or code"
-            className="w-full rounded-full border border-ink/15 bg-transparent px-4 py-2.5 font-logo-sub text-xs tracking-[0.08em] uppercase outline-none placeholder:text-ink/35 focus:border-ink/50"
+            className="w-full rounded-full border border-ink/15 bg-transparent px-4 py-2.5 font-logo-sub text-base tracking-[0.06em] uppercase outline-none placeholder:text-ink/35 md:text-xs md:tracking-[0.08em] focus:border-ink/50"
           />
           <ul
             role="listbox"

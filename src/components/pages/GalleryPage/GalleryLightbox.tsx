@@ -90,6 +90,9 @@ export default function GalleryLightbox({
       aria-label={`${title}, all photographs`}
       inert={!open}
       data-open={open ? "" : undefined}
+      // The smooth scroller is paused while this is open, and paused it cancels finger drags;
+      // this lets swipes through to the photos and the thumbnail strip.
+      data-lenis-prevent
       className="group/lightbox invisible fixed inset-0 z-[70] flex flex-col bg-canvas text-ink opacity-0 transition-[opacity,visibility] duration-500 ease-[cubic-bezier(0.33,1,0.68,1)] data-open:visible data-open:opacity-100 md:hidden"
     >
       <div

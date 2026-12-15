@@ -256,7 +256,9 @@ function Letters({
         <span
           key={index}
           data-name-letter
-          className="inline-block"
+          // Room for the italic's slant and swashes, so the animation never clips them; the
+          // negative margin keeps the spacing as it was.
+          className="-mx-[0.2em] -my-[0.1em] inline-block px-[0.2em] py-[0.1em]"
           style={
             {
               "--i": fromEnd ? letters.length - 1 - index : index + 1,
@@ -504,7 +506,7 @@ export default function GalleryView({
             }}
             className={cn(
               SIDE_LABEL,
-              "block rotate-180 transition-opacity duration-300 hover:opacity-60 focus-visible:opacity-60",
+              "relative block rotate-180 transition-opacity duration-300 after:absolute after:-inset-x-3 after:-inset-y-2 after:content-[''] hover:opacity-60 focus-visible:opacity-60",
             )}
           >
             Back
@@ -599,7 +601,7 @@ export default function GalleryView({
               <span
                 data-name-letter
                 style={{ "--i": 0 } as React.CSSProperties}
-                className="mr-[0.2em] inline-block text-[0.55em] not-italic md:hidden"
+                className="-ml-[0.2em] inline-block px-[0.2em] text-[0.55em] not-italic md:hidden"
               >
                 &amp;
               </span>
@@ -682,7 +684,8 @@ export default function GalleryView({
               type="button"
               onClick={() => setLightboxAt(shownRef.current)}
               aria-label="View all photographs"
-              className="pointer-events-auto grid size-5 cursor-pointer grid-cols-3 gap-[3px] transition-opacity duration-300 active:opacity-60"
+              // A thumb-sized target around the small grid icon.
+              className="pointer-events-auto relative grid size-5 cursor-pointer grid-cols-3 gap-[3px] transition-opacity duration-300 after:absolute after:-inset-3 after:content-[''] active:opacity-60"
             >
               {Array.from({ length: 9 }, (_, i) => (
                 <span key={i} className="bg-current" />

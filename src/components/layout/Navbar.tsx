@@ -21,7 +21,9 @@ function IntroLetters({ text, offset = 0 }: { text: string; offset?: number }) {
     <span
       key={index}
       data-intro-letter
-      className="inline-block"
+      // Room for glyphs that reach past their box (the hook of Abril's "f"), so the animation
+      // doesn't clip them; the negative margin keeps the spacing unchanged.
+      className="-mx-[0.2em] inline-block px-[0.2em]"
       style={{ "--i": offset + index } as React.CSSProperties}
     >
       {letter}
@@ -33,8 +35,9 @@ function IntroLetters({ text, offset = 0 }: { text: string; offset?: number }) {
  * Corner labels in the brand's sans (Futura, as in "PICTURES"): small, widely tracked capitals
  * whose letters roll on hover.
  */
+// The ::after reaches past the small capitals so the label is an easy thumb-sized target (~44px).
 const CORNER_LABEL =
-  "group pointer-events-auto cursor-pointer font-brand-sub text-xs leading-none font-medium tracking-[0.22em] uppercase md:text-[0.9375rem]";
+  "group relative pointer-events-auto cursor-pointer after:absolute after:-inset-x-3 after:-inset-y-4 after:content-[''] font-brand-sub text-xs leading-none font-medium tracking-[0.22em] uppercase md:text-[0.9375rem]";
 
 /**
  * Four corners: Fourfold top-left, MENU top-right, INQUIRE bottom-left, PICTURES bottom-right.
@@ -93,7 +96,10 @@ export default function Navbar() {
         <Container
           className={cn(
             "flex max-w-none items-start justify-between",
-            brandSpread ? "px-3 py-4 md:px-5 md:py-5" : "px-3 py-6 md:px-5",
+            // With the menu open, the same spacing as every other page so the logo and CLOSE line up.
+            brandSpread
+              ? "px-3 py-4 in-data-[menu]:py-6 md:px-5 md:py-5 md:in-data-[menu]:py-6"
+              : "px-3 py-6 md:px-5",
           )}
         >
           {brandSpread ? (
@@ -105,6 +111,13 @@ export default function Navbar() {
             >
               <IntroLetters text={SITE_SHORT_NAME} />
             </Link>
+          ) : null}
+          {/* The stacked logo with its feather: on every page, and over the open menu on
+              Home and Portfolio in place of the split name, so the menu looks the same everywhere. */}
+          {brandSpread ? (
+            <div data-menu-logo>
+              <Logo className="pointer-events-auto" />
+            </div>
           ) : (
             <div data-intro-logo className="inline-block">
               <Logo className="pointer-events-auto" />
@@ -140,7 +153,7 @@ export default function Navbar() {
         >
           {contactCorner === "bottom" ? (
             <div
-              data-intro-from="bottom"
+              data-intro-from="left"
               data-corner-inquire
               className={cn(
                 "group/inquire pointer-events-auto flex items-baseline gap-5",
@@ -168,7 +181,7 @@ export default function Navbar() {
             <Link
               href={ROUTES.CONTACT}
               aria-label="Inquire"
-              data-intro-from="bottom"
+              data-intro-from="right"
               className={CORNER_LABEL}
             >
               <RollingLabel words={["Inquire"]} />

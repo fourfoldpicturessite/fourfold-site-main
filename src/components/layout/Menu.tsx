@@ -103,8 +103,7 @@ function StudioClock({ timeZone }: { timeZone: string }) {
 
 /**
  * The menu as the studio's name: four folds of ink swing open across the screen, then the pages
- * arrive in the italic serif. Fourfold sits top-left (the page's own
- * wordmark) and PICTURES in the bottom-right corner, so the full name frames the menu.
+ * arrive in the italic serif, under the stacked Fourfold Pictures logo in the top-left corner.
  */
 export default function Menu({
   id,
@@ -199,7 +198,8 @@ export default function Menu({
         <div className="size-full animate-[feather-sway_14s_ease-in-out_infinite_alternate] bg-menu-text [mask-image:url(/images/brand/feather.png)] [mask-size:contain] [mask-position:center] [mask-repeat:no-repeat] opacity-[0.1] motion-reduce:animate-none" />
       </div>
 
-      <div className="relative flex h-full flex-col justify-between px-4 pt-28 pb-5 md:px-[6vw] md:pt-36 md:pb-8">
+      {/* On short phones the details keep a clear gap below the pages and scroll into view, rather than crowding them. */}
+      <div className="relative flex h-full flex-col justify-between gap-12 overflow-y-auto overscroll-contain px-4 pt-28 pb-5 md:gap-0 md:overflow-visible md:px-[6vw] md:pt-36 md:pb-8">
         <nav aria-label="Main">
           <ul className="group/menu flex flex-col gap-1 md:gap-0">
             {PAGES.map((link, index) => {
@@ -224,7 +224,7 @@ export default function Menu({
                       {String(index + 1).padStart(2, "0")}
                     </span>
                     {/* Generous line height and side room, so italic swashes and descenders are never clipped. */}
-                    <span className="relative inline-block px-[0.06em] pb-[0.08em] font-display text-[12vw] leading-[1.12] tracking-[-0.01em] italic transition-[translate] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-[0.18em] group-focus-visible:translate-x-[0.18em] md:text-[min(5.6vw,8svh)]">
+                    <span className="relative inline-block px-[0.06em] pb-[0.08em] font-display text-[11vw] leading-[1.12] tracking-[-0.01em] italic transition-[translate] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-[0.18em] group-focus-visible:translate-x-[0.18em] md:text-[min(5.6vw,8svh)]">
                       {link.label}
                       {/* A hairline that draws in under the word, left to right. */}
                       <span
@@ -257,7 +257,7 @@ export default function Menu({
 
         {/* Studio details: three labelled columns with room to breathe, legal links on a quiet line below. */}
         <div
-          className={cn(wordClass, "pb-[16vw] md:pr-[42vw] md:pb-1")}
+          className={cn(wordClass, "pb-2 md:pr-[42vw] md:pb-1")}
           style={wordStyle(PAGES.length + 1)}
         >
           <div className="grid grid-cols-2 gap-x-10 gap-y-8 md:flex md:flex-wrap md:gap-x-[4.5vw]">
@@ -321,17 +321,6 @@ export default function Menu({
           </ul>
         </div>
       </div>
-      {/* The second half of the name, set in the same corner as on the home page, flush right. */}
-      <p
-        aria-hidden="true"
-        className={cn(
-          wordClass,
-          "absolute right-3 bottom-4 -mr-[0.08em] font-brand-sub [font-size:clamp(2.75rem,min(11vw,18vh),7rem)] leading-[0.82] font-medium tracking-[0.08em] uppercase md:right-5 md:bottom-5",
-        )}
-        style={wordStyle(PAGES.length + 2)}
-      >
-        Pictures
-      </p>
     </div>
   );
 }

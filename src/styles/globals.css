@@ -158,6 +158,20 @@ html[data-brand="spread"] .intro-brand-br {
   text-transform: uppercase;
 }
 
+/* The open menu shows the stacked feather logo on every page, so Home and Portfolio swap the split
+   name for it while the menu is open (PICTURES is already hidden with the bottom bar). */
+[data-menu-logo] {
+  display: none;
+}
+
+html[data-menu] [data-menu-logo] {
+  display: block;
+}
+
+html[data-menu] .intro-brand-tl {
+  display: none !important;
+}
+
 html[data-brand="spread"] [data-intro-logo] {
   --intro-scale: 1;
   display: inline-block;
@@ -186,6 +200,12 @@ html[data-brand="spread"][data-intro="reveal"] [data-intro-logo] {
     calc(50vw - var(--intro-pad-x) - 50%),
     calc(50vh - var(--intro-pad-y) - 50% - 0.5em)
   );
+  /* The visible height: on phones 50vh assumes the address bar is hidden, which pushed Fourfold
+     past the middle and PICTURES above it. */
+  transform: translate(
+    calc(50vw - var(--intro-pad-x) - 50%),
+    calc(50dvh - var(--intro-pad-y) - 50% - 0.5em)
+  );
 }
 
 html[data-brand="spread"]:not([data-intro]) [data-intro-pictures],
@@ -193,6 +213,10 @@ html[data-brand="spread"][data-intro="reveal"] [data-intro-pictures] {
   transform: translate(
     calc(-50vw + var(--pic-pad-x) + 50%),
     calc(-50vh + var(--pic-pad-y) + 50% + 0.42em)
+  );
+  transform: translate(
+    calc(-50vw + var(--pic-pad-x) + 50%),
+    calc(-50dvh + var(--pic-pad-y) + 50% + 0.42em)
   );
 }
 
@@ -296,6 +320,11 @@ html[data-intro="play"] [data-intro-rise] {
 html:not([data-intro]) [data-intro-from="right"],
 html[data-intro="reveal"] [data-intro-from="right"] {
   transform: translateX(calc(100% + 2.5rem));
+}
+
+html:not([data-intro]) [data-intro-from="left"],
+html[data-intro="reveal"] [data-intro-from="left"] {
+  transform: translateX(calc(-100% - 2.5rem));
 }
 
 html:not([data-intro]) [data-intro-from="bottom"],

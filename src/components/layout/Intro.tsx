@@ -9,7 +9,8 @@ function MarkLetters({ text, offset = 0 }: { text: string; offset?: number }) {
     <span
       key={index}
       data-mark-letter
-      className="inline-block"
+      // Room for glyphs that reach past their box, so the animation doesn't clip them.
+      className="-mx-[0.2em] inline-block px-[0.2em]"
       style={{ "--i": offset + index } as React.CSSProperties}
     >
       {letter}
