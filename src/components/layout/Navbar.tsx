@@ -23,7 +23,7 @@ function IntroLetters({ text, offset = 0 }: { text: string; offset?: number }) {
       data-intro-letter
       // Room for glyphs that reach past their box (the hook of Abril's "f"), so the animation
       // doesn't clip them; the negative margin keeps the spacing unchanged.
-      className="-mx-[0.2em] inline-block px-[0.2em]"
+      className="-m-[0.4em] inline-block p-[0.4em]"
       style={{ "--i": offset + index } as React.CSSProperties}
     >
       {letter}

@@ -116,7 +116,9 @@ export default function FooterWordmark() {
           <span
             key={index}
             data-footer-letter
-            className="inline-block pb-[0.08em]"
+            // Room around each letter so Safari never clips a glyph (the hook of the "f") while
+            // it rises; the negative margins keep the spacing and the line exactly as they were.
+            className="-mx-[0.2em] -mt-[0.15em] inline-block px-[0.2em] pt-[0.15em] pb-[0.08em]"
             style={{ "--i": index } as React.CSSProperties}
           >
             {letter === " " ? "\u00a0" : letter}

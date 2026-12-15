@@ -258,7 +258,7 @@ function Letters({
           data-name-letter
           // Room for the italic's slant and swashes, so the animation never clips them; the
           // negative margin keeps the spacing as it was.
-          className="-mx-[0.2em] -my-[0.1em] inline-block px-[0.2em] py-[0.1em]"
+          className="-m-[0.4em] inline-block p-[0.4em]"
           style={
             {
               "--i": fromEnd ? letters.length - 1 - index : index + 1,
@@ -601,7 +601,7 @@ export default function GalleryView({
               <span
                 data-name-letter
                 style={{ "--i": 0 } as React.CSSProperties}
-                className="-ml-[0.2em] inline-block px-[0.2em] text-[0.55em] not-italic md:hidden"
+                className="-my-[0.4em] -ml-[0.4em] inline-block px-[0.4em] py-[0.4em] text-[0.55em] not-italic md:hidden"
               >
                 &amp;
               </span>

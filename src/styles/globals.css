@@ -245,10 +245,12 @@ html[data-brand="spread"]:not([data-intro="done"]) [data-intro-letter] {
   will-change: opacity, filter, transform;
 }
 
+/* Blurs are in em so they scale with the letters and always stay inside each letter's padded box:
+   Safari clips an animating letter (and its blur) to that box. */
 @keyframes brand-letter-develop {
   from {
     opacity: 0;
-    filter: blur(8px);
+    filter: blur(0.07em);
     transform: translateY(0.1em) scale(1.05);
   }
   to {
@@ -261,7 +263,7 @@ html[data-brand="spread"]:not([data-intro="done"]) [data-intro-letter] {
 @keyframes letter-develop {
   from {
     opacity: 0;
-    filter: blur(14px);
+    filter: blur(0.08em);
     transform: translateY(0.14em) scale(1.08);
   }
   to {
