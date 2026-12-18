@@ -3,6 +3,7 @@ import TestimonialsView from "@/components/pages/TestimonialsPage/TestimonialsVi
 import { getTestimonials } from "@/lib/site-content";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/testimonials" },
   title: "Testimonials",
   description:
     "Couples filmed and photographed by Fourfold Pictures, in their own words.",

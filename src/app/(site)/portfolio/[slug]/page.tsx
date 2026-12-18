@@ -30,6 +30,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       .filter(Boolean)
       .map((part) => withoutStars(String(part)))
       .join(", ")}.`,
+    alternates: { canonical: `/portfolio/${slug}` },
     openGraph: { images: [gallery.cover] },
   };
 }

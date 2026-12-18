@@ -8,6 +8,21 @@ const nextConfig: NextConfig = {
     return [
       { source: "/portfolio", destination: "/couples", permanent: true },
       { source: "/index", destination: "/couples", permanent: true },
+      // The old Squarespace site's addresses, which Google still lists.
+      { source: "/contact", destination: "/inquire", permanent: true },
+      { source: "/contact-us", destination: "/inquire", permanent: true },
+      { source: "/stories", destination: "/couples", permanent: true },
+      { source: "/stories/:path*", destination: "/couples", permanent: true },
+      { source: "/faqs", destination: "/faq", permanent: true },
+      { source: "/about-us", destination: "/about", permanent: true },
+      { source: "/home", destination: "/", permanent: true },
+      // The Vercel address shows the same site; send visitors and Google to the real domain.
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "fourfold-site-main.vercel.app" }],
+        destination: "https://www.fourfoldpictures.com/:path*",
+        permanent: true,
+      },
     ];
   },
   // Lets phones on the same Wi-Fi open the dev server via the laptop's network address.
