@@ -52,8 +52,9 @@ export const getSiteSettings = cache(async (): Promise<SiteSettings> => {
     settings: SanitySiteSettings | null;
     pressLogos: SanitySiteSettings["pressLogos"];
     notFound: SanitySiteSettings["notFound"];
+    coupleCount: number | null;
   }>(
-    `{"settings": *[_id == "siteSettings"][0], "pressLogos": *[_id == "pressLogos"][0].logos, "notFound": *[_id == "notFoundPage"][0]}`,
+    `{"settings": *[_id == "siteSettings"][0], "pressLogos": *[_id == "pressLogos"][0].logos, "notFound": *[_id == "notFoundPage"][0], "coupleCount": count(*[_type == "couple" && defined(slug.current)])}`,
   );
   const doc: SanitySiteSettings | null = result
     ? {
@@ -94,6 +95,7 @@ export const getSiteSettings = cache(async (): Promise<SiteSettings> => {
     socialLinks:
       socialLinks.length > 0 ? socialLinks : DEFAULT_SITE_SETTINGS.socialLinks,
     pressLogos: pressLogos.length > 0 ? pressLogos : d.pressLogos,
+    coupleCount: result?.coupleCount || d.coupleCount,
     notFound: {
       headingTop: pick(doc.notFound?.headingTop, d.notFound.headingTop),
       headingItalic: pick(

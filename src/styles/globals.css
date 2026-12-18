@@ -624,37 +624,6 @@ html[data-intro] [data-inquire-line] {
   }
 }
 
-/* "Scroll for more" bar: a line draws downward from the top, then is wiped away from the top, on repeat. */
-/* The home page's scroll hint waits until the opening has settled. */
-[data-home-scroll-cue] {
-  transition-property: opacity, translate;
-}
-
-html:not([data-intro="done"]) [data-home-scroll-cue] {
-  opacity: 0 !important;
-}
-
-@keyframes scroll-cue {
-  0% {
-    clip-path: inset(0 0 100% 0);
-  }
-  45% {
-    clip-path: inset(0);
-  }
-  55% {
-    clip-path: inset(0);
-  }
-  100% {
-    clip-path: inset(100% 0 0 0);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  [data-scroll-cue] {
-    animation: none !important;
-  }
-}
-
 @keyframes page-enter {
   from {
     opacity: 0;
@@ -664,5 +633,65 @@ html:not([data-intro="done"]) [data-home-scroll-cue] {
 @media (prefers-reduced-motion: reduce) {
   .page-enter {
     animation: none;
+  }
+}
+
+/*
+ * The home wall's opening, measured from avagyanphoto.com: for three seconds on one ease, a
+ * stream of the first covers rushes up from just below the screen, each column from its own
+ * depth, and away off the top; behind it the wall glides up from six screens down and lands.
+ * Desktop columns start 130% / 210% / 170% of a cover below and travel to −412%; phones (two
+ * columns) start 220% / 300% and travel to −631%.
+ */
+[data-wall],
+[data-wall-stream] > li {
+  will-change: transform;
+}
+[data-wall]:not([data-playing]) {
+  transform: translateY(600vh);
+}
+[data-wall][data-playing] {
+  transform: none;
+  transition: transform 3s cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+[data-wall-stream]:not([data-playing]) > li:nth-child(2n + 1) {
+  transform: translateY(220%);
+}
+[data-wall-stream]:not([data-playing]) > li:nth-child(2n) {
+  transform: translateY(300%);
+}
+/* Once the wall has landed, the stream's last rows slide on up and away (as Avagyan's do). */
+[data-wall-stream] {
+  transition: transform 3s cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+[data-wall-stream][data-finishing] {
+  transform: translateY(-60vh);
+}
+[data-wall-stream][data-playing] > li {
+  /* Set from the covers' real size so the last row stops 40px above the wall (see HomeWall). */
+  transform: translateY(var(--stream-end, -631%));
+  transition: transform 3s cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+@media (min-width: 48rem) {
+  [data-wall-stream]:not([data-playing]) > li:nth-child(3n + 1) {
+    transform: translateY(130%);
+  }
+  [data-wall-stream]:not([data-playing]) > li:nth-child(3n + 2) {
+    transform: translateY(210%);
+  }
+  [data-wall-stream]:not([data-playing]) > li:nth-child(3n) {
+    transform: translateY(170%);
+  }
+  [data-wall-stream][data-playing] > li {
+    transform: translateY(var(--stream-end, -420%));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-wall] {
+    transform: none !important;
+    transition: none !important;
+  }
+  [data-wall-stream] {
+    display: none;
   }
 }

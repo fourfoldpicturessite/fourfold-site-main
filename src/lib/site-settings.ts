@@ -1,6 +1,7 @@
 import {
   BOOKING_NOTE,
   CONTACT_DETAILS,
+  GALLERIES,
   SOCIAL_LINKS,
   STUDIO_CLOCK,
   type SocialLink,
@@ -27,6 +28,8 @@ export type SiteSettings = {
   socialLinks: readonly SocialLink[];
   /** "As featured in": each publication's wordmark, drawn in the page's ink. */
   pressLogos: readonly PressLogo[];
+  /** How many couples are on the site (the menu says "N weddings"); counted from the CMS. */
+  coupleCount: number;
   /** The page for an address that doesn't exist. */
   notFound: { headingTop: string; headingItalic: string; body: string };
 };
@@ -58,6 +61,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   timeZone: STUDIO_CLOCK.timeZone,
   bookingLine: BOOKING_NOTE,
   socialLinks: SOCIAL_LINKS,
+  coupleCount: GALLERIES.length,
   pressLogos: [
     logo("Vogue", "vogue", 3.908, 1),
     logo("Vogue India", "vogue-india", 2.337, 1.45),

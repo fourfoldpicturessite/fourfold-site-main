@@ -1,9 +1,9 @@
 import { getGalleries } from "@/lib/galleries";
-import HomeScatter from "./HomeScatter";
+import HomeWall from "./HomeWall";
 
 /**
- * Home: every couple, one at a time, scattered down the page under the fixed Fourfold / Pictures
- * wordmark. No text beyond each couple's name; the footer carries the invitation to get in touch.
+ * Home: the wall, every couple's cover in even columns under the centred feather logo. The footer
+ * carries the invitation to get in touch.
  */
 export default async function HomeView() {
   const galleries = await getGalleries();
@@ -13,7 +13,7 @@ export default async function HomeView() {
       <h1 className="sr-only">
         Fourfold Pictures: wedding films and photography
       </h1>
-      <HomeScatter galleries={galleries} />
+      <HomeWall galleries={galleries} />
     </>
   );
 }

@@ -4,7 +4,14 @@ import { cn } from "@/lib/utils";
 
 const DISCIPLINE = "Pictures";
 
-export default function Logo({ className }: { className?: string }) {
+export default function Logo({
+  className,
+  compact = false,
+}: {
+  className?: string;
+  /** A touch smaller on phones (the home wall's header); the same from tablets up. */
+  compact?: boolean;
+}) {
   return (
     <Link
       href={ROUTES.HOME}
@@ -17,7 +24,12 @@ export default function Logo({ className }: { className?: string }) {
           aria-hidden="true"
           className="pointer-events-none absolute right-[-8%] bottom-[70%] aspect-[1024/682] w-[36%] bg-current [mask-image:url(/images/brand/feather.png)] [mask-size:contain] [mask-position:center] [mask-repeat:no-repeat]"
         />
-        <span className="font-brand text-2xl leading-none font-normal tracking-[0.01em] whitespace-nowrap md:text-4xl">
+        <span
+          className={cn(
+            "font-brand leading-none font-normal tracking-[0.01em] whitespace-nowrap md:text-4xl",
+            compact ? "text-[1.3rem]" : "text-2xl",
+          )}
+        >
           {SITE_SHORT_NAME}
         </span>
       </span>

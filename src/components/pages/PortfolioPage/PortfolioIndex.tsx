@@ -28,13 +28,13 @@ const subscribeView = (listener: () => void) => {
   return () => viewListeners.delete(listener);
 };
 const readView = (): View =>
-  sessionStorage.getItem(VIEW_KEY) === "grid" ? "grid" : "index";
+  sessionStorage.getItem(VIEW_KEY) === "index" ? "index" : "grid";
 
 /**
  * The portfolio, two ways. As an index: every couple by name and place; hovering one dims the
  * rest and its cover trails the cursor (desktop), phones show a small cover beside each name.
  * As a grid: every couple's cover, name beneath, and on hover a second photograph fades in.
- * Couples whose wedding was published carry a small tag. The chosen view is kept for the visit.
+ * Couples whose wedding was published carry a small tag. It opens as the grid; the chosen view is kept for the visit.
  */
 export default function PortfolioIndex({
   galleries,
@@ -43,7 +43,7 @@ export default function PortfolioIndex({
 }) {
   const [active, setActive] = useState<string | null>(null);
   // Remembered for the visit, so returning from a couple's page lands where you were.
-  const view = useSyncExternalStore(subscribeView, readView, () => "index");
+  const view = useSyncExternalStore(subscribeView, readView, () => "grid");
   const previewRef = useRef<HTMLDivElement>(null);
 
   const choose = (next: View) => {
@@ -156,11 +156,12 @@ export default function PortfolioIndex({
             return (
               <li key={gallery.slug}>
                 <Link href={galleryHref(gallery.slug)} className="group block">
-                  {/* Each cover at its own shape, so the whole photograph shows. */}
-                  <span
-                    className="relative block overflow-hidden bg-ink/5"
-                    style={{ aspectRatio: `1 / ${gallery.coverRatio ?? 1.5}` }}
-                  >
+                  {/*
+                   * Every cover in the same 2:3 portrait frame, so the rows line up. Most covers are
+                   * 2:3 already and show whole; a slightly wider one loses only a sliver at its sides,
+                   * centred, so the couple stays in frame.
+                   */}
+                  <span className="relative block aspect-[2/3] overflow-hidden bg-ink/5">
                     <Image
                       src={gallery.cover}
                       alt=""

@@ -50,7 +50,7 @@ export const FOOTER_LINKS: readonly NavLink[] = [
 
 /** The studio's contact details; the CMS (Contact, social & footer) overrides them. */
 export const CONTACT_DETAILS = {
-  email: "hello@fourfoldpictures.com",
+  email: "fourfoldpictures@gmail.com",
   phone: "+91 77382 51867",
   city: "India",
 } as const;

@@ -52,12 +52,21 @@ export default function Navbar() {
   // Tied to the page it was opened on, so any navigation closes it.
   const [openOn, setOpenOn] = useState<string | null>(null);
   const open = openOn === pathname;
-  // Greg Finck–style split brand on the portfolio surfaces: Fourfold TL / Pictures BR.
-  const brandSpread = pathname === ROUTES.HOME || pathname === ROUTES.PORTFOLIO;
+  // Split brand (Fourfold TL / Pictures BR) on the couples index only; the home page's wall keeps
+  // the feather logo, centred between MENU and INQUIRE.
+  const wallHome = pathname === ROUTES.HOME;
+  const brandSpread = pathname === ROUTES.PORTFOLIO;
   const isGallery = /^\/portfolio\/[^/]+/.test(pathname);
-  // A couple's page keeps its bottom-left for the photo count, so INQUIRE sits bottom-right there.
-  const contactCorner: "right" | "bottom" | null =
-    pathname === ROUTES.CONTACT ? null : isGallery ? "right" : "bottom";
+  // A couple's page keeps its bottom-left for the photo count, so INQUIRE sits bottom-right there;
+  // the home page puts it at the top right, across from MENU.
+  const contactCorner: "right" | "bottom" | "top" | null =
+    pathname === ROUTES.CONTACT
+      ? null
+      : wallHome
+        ? "top"
+        : isGallery
+          ? "right"
+          : "bottom";
   const close = () => setOpenOn(null);
   const chromeTimer = useRef<number | undefined>(undefined);
 
@@ -99,7 +108,10 @@ export default function Navbar() {
             // With the menu open, the same spacing as every other page so the logo and CLOSE line up.
             brandSpread
               ? "px-3 py-4 in-data-[menu]:py-6 md:px-5 md:py-5 md:in-data-[menu]:py-6"
-              : "px-3 py-6 md:px-5",
+              : wallHome
+                ? // MENU and INQUIRE line up with the wall's outer edges.
+                  "px-3 py-3 in-data-[menu]:py-6 md:px-4 md:py-6 xl:px-6 in-data-[menu]:xl:px-5"
+                : "px-3 py-6 md:px-5",
           )}
         >
           {brandSpread ? (
@@ -119,21 +131,46 @@ export default function Navbar() {
               <Logo className="pointer-events-auto" />
             </div>
           ) : (
-            <div data-intro-logo className="inline-block">
-              <Logo className="pointer-events-auto" />
+            <div
+              className={cn(
+                wallHome &&
+                  "absolute left-1/2 -translate-x-1/2 in-data-[menu]:static in-data-[menu]:translate-x-0",
+              )}
+            >
+              <div data-intro-logo className="inline-block">
+                <Logo className="pointer-events-auto" compact={wallHome} />
+              </div>
             </div>
           )}
           <div
             data-intro-from="right"
-            className="flex items-center gap-7 pt-1 md:gap-10 md:pt-2"
+            className={cn(
+              "flex items-center gap-7 pt-1 md:gap-10 md:pt-2",
+              // Home: MENU top-left and INQUIRE top-right, either side of the centred logo;
+              // with the menu open, CLOSE returns to the right like every other page.
+              wallHome &&
+                "w-full justify-between in-data-[menu]:ml-auto in-data-[menu]:w-auto",
+            )}
           >
+            {contactCorner === "top" ? (
+              <Link
+                href={ROUTES.CONTACT}
+                aria-label="Inquire"
+                className={cn(CORNER_LABEL, "in-data-[menu]:hidden")}
+              >
+                <RollingLabel words={["Inquire"]} />
+              </Link>
+            ) : null}
             <button
               type="button"
               aria-expanded={open}
               aria-controls={menuId}
               aria-label={open ? "Close menu" : "Menu"}
               onClick={() => setOpenOn(open ? null : pathname)}
-              className={CORNER_LABEL}
+              className={cn(
+                CORNER_LABEL,
+                wallHome && "-order-1 in-data-[menu]:order-none",
+              )}
             >
               <RollingLabel words={["Menu", "Close"]} active={open ? 1 : 0} />
             </button>

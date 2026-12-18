@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { GALLERIES, LEGAL_LINKS, MENU_LINKS, ROUTES } from "@/lib/constants";
+import { LEGAL_LINKS, MENU_LINKS, ROUTES } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import { useSiteSettings } from "./SiteSettingsProvider";
 
@@ -37,7 +37,7 @@ const LABEL =
 
 /** Every page in the menu, in reading order, ending on the way in, each with a short line. */
 const PAGES = [
-  { ...MENU_LINKS[0], note: `${GALLERIES.length} weddings, one at a time` },
+  { ...MENU_LINKS[0], note: "weddings, one at a time" },
   { label: "Index", href: ROUTES.PORTFOLIO, note: "Every couple, by name" },
   { ...MENU_LINKS[1], note: "The people behind the lens" },
   { ...MENU_LINKS[2], note: "In our couples\u2019 words" },
@@ -240,7 +240,9 @@ export default function Menu({
                         </span>
                       ) : null}
                       <span className="absolute top-0 left-0 block -translate-x-2 font-brand-sub text-[0.625rem] tracking-[0.2em] whitespace-nowrap text-menu-text/70 uppercase not-italic opacity-0 transition-[opacity,translate] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100">
-                        {link.note}
+                        {index === 0
+                          ? `${settings.coupleCount} ${link.note}`
+                          : link.note}
                       </span>
                     </span>
                     {current ? (

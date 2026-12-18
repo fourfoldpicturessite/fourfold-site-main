@@ -6,7 +6,11 @@ import {
   validateInquiry,
   type InquiryState,
 } from "@/lib/inquiry";
-import { buildInquiryEmailHtml } from "@/lib/inquiry-email";
+import {
+  INQUIRY_EMAIL_ATTACHMENTS,
+  buildInquiryEmailHtml,
+  formatDates,
+} from "@/lib/inquiry-email";
 import { getSiteSettings } from "@/lib/site-content";
 
 const MAX_LENGTH = 5000;
@@ -73,8 +77,14 @@ export async function sendInquiry(
         .map((address) => address.trim())
         .filter(Boolean),
       reply_to: values.email,
-      subject: `New inquiry — ${values.name}${values.dateFrom ? ` · ${values.dateFrom}` : ""}`,
+      subject: [
+        `New inquiry · ${values.name || "A couple"}`,
+        formatDates(values.dateFrom, values.dateTo),
+      ]
+        .filter(Boolean)
+        .join(" · "),
       html: buildInquiryEmailHtml(values),
+      attachments: INQUIRY_EMAIL_ATTACHMENTS,
     }),
   });
 

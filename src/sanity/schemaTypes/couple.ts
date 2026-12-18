@@ -77,7 +77,7 @@ export const couple = defineType({
       title: "Subtitle",
       type: "string",
       initialValue: "The Wedding of",
-      options: { list: ["The Wedding of", "An Editorial with"] },
+      options: { list: ["The Wedding of", "The Engagement of", "An Editorial with"] },
     }),
     defineField({
       name: "city",
@@ -133,7 +133,7 @@ export const couple = defineType({
           title: "Magazine page",
           type: "image",
           description:
-            "Optional. The magazine cover or page showing this couple. It joins the home page rotation and appears halfway through their story.",
+            "Optional. The magazine cover or page showing this couple. It appears halfway through their story, and on the Portfolio index when someone points at their name.",
         }),
       ],
     }),
