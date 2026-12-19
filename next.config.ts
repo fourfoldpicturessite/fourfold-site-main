@@ -28,6 +28,10 @@ const nextConfig: NextConfig = {
   // Lets phones on the same Wi-Fi open the dev server via the laptop's network address.
   allowedDevOrigins: ["192.168.*.*", "10.*.*.*", "*.local"],
   images: {
+    // Sanity resizes its own photos (see src/lib/image-loader.ts), so Vercel's optimiser and its
+    // monthly allowance aren't used.
+    loader: "custom",
+    loaderFile: "./src/lib/image-loader.ts",
     // WebP only: AVIF smooths fine texture (foliage, fabric, skin), which reads as blur in photographs.
     formats: ["image/webp"],
     qualities: [90],
