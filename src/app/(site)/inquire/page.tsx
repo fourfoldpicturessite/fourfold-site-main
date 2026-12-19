@@ -4,9 +4,9 @@ import { getInquire } from "@/lib/site-content";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/inquire" },
-  title: "Inquire",
+  title: "Inquire: Book a Luxury Wedding Photographer & Filmmaker",
   description:
-    "Begin your inquiry with Fourfold Pictures: share your dates, venue and story for wedding films and photography in India and worldwide.",
+    "Tell Fourfold Pictures about your wedding: dates, venue and story. Luxury destination wedding photography and films in the USA, India, Bahrain, Italy and worldwide.",
 };
 
 export default async function Page() {

@@ -2,7 +2,12 @@ import type { Metadata, Viewport } from "next";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import StructuredData from "@/components/seo/StructuredData";
-import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/constants";
+import {
+  SITE_DESCRIPTION,
+  SITE_NAME,
+  SITE_TITLE,
+  SITE_URL,
+} from "@/lib/constants";
 import { fontVariables } from "@/lib/fonts";
 import { INTRO_BOOT_SCRIPT, INTRO_NOSCRIPT_STYLE } from "@/lib/intro";
 import { colors } from "@/lib/theme";
@@ -11,7 +16,7 @@ import "@/styles/globals.css";
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: SITE_NAME,
+    default: SITE_TITLE,
     template: `%s · ${SITE_NAME}`,
   },
   description: SITE_DESCRIPTION,
@@ -22,7 +27,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: colors.canvas,
+  themeColor: colors.paper,
 };
 
 /** Shared shell only — site chrome lives in `(site)`, Studio stays clean. */

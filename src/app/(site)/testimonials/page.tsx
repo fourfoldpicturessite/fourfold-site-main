@@ -4,9 +4,9 @@ import { getTestimonials } from "@/lib/site-content";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/testimonials" },
-  title: "Testimonials",
+  title: "Reviews from Our Couples",
   description:
-    "Couples filmed and photographed by Fourfold Pictures, in their own words.",
+    "Reviews from couples whose weddings Fourfold Pictures photographed and filmed in the USA, India and around the world, in their own words.",
 };
 
 export default async function Page() {

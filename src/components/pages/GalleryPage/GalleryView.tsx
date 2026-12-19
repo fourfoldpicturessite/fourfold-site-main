@@ -21,6 +21,7 @@ import {
 } from "@/lib/withItalics";
 import { SIDE_LABEL } from "@/lib/sideLabel";
 import { cn } from "@/lib/utils";
+import { locate, occasionOf } from "@/lib/places";
 import { placeOf } from "../PortfolioPage/places";
 import GalleryLightbox from "./GalleryLightbox";
 import NextWedding from "./NextWedding";
@@ -285,6 +286,16 @@ export default function GalleryView({
   const counterRef = useRef<HTMLSpanElement>(null);
   const shownRef = useRef(0);
   const [lightboxAt, setLightboxAt] = useState<number | null>(null);
+  // How each photograph is described to search engines and screen readers.
+  const photoLabel = (() => {
+    const name = withoutStars(gallery.title);
+    const where = [gallery.venue, locate(gallery.city)?.full ?? gallery.city]
+      .filter(Boolean)
+      .map((part) => withoutStars(String(part)))
+      .join(", ");
+    const occasion = occasionOf(gallery.subtitle);
+    return where ? `${name}'s ${occasion} ${gallery.venue ? "at" : "in"} ${where}` : name;
+  })();
   const lenis = useLenis();
   // Left alone, the story drifts slowly down through the photographs and rests at the end.
   useIdleAutoScroll(gallery.images.length > 0, { loop: false });
@@ -641,7 +652,7 @@ export default function GalleryView({
       >
         {rows.map((row, index) => (
           <div key={row.photos[0].image.src} className="contents">
-            <StoryRow row={row} title={gallery.title} />
+            <StoryRow row={row} title={photoLabel} />
             {index === pressAfter && gallery.featured?.cover ? (
               <figure className="mx-auto flex w-[62%] flex-col items-center md:w-[20vw]">
                 <span
@@ -696,7 +707,7 @@ export default function GalleryView({
       )}
       <GalleryLightbox
         images={gallery.images}
-        title={gallery.title}
+        title={photoLabel}
         openAt={lightboxAt}
         onClose={closeLightbox}
       />

@@ -3,9 +3,9 @@ import PortfolioView from "@/components/pages/PortfolioPage/PortfolioView";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/couples" },
-  title: "Portfolio",
+  title: "Luxury Wedding Portfolio: USA, India, Italy & Bahrain",
   description:
-    "Every couple Fourfold Pictures has filmed and photographed, by name and place: weddings across India and around the world.",
+    "Luxury destination weddings photographed and filmed by Fourfold Pictures: California, Florida, Udaipur, Jaipur, Lake Como, Bahrain, Bali and beyond.",
 };
 
 export default function Page() {

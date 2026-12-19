@@ -4,7 +4,10 @@ export const SITE_NAME = "Fourfold Pictures";
 export const SITE_SHORT_NAME = "Fourfold";
 export const SITE_TAGLINE = "Wedding Films & Photography";
 export const SITE_DESCRIPTION =
-  "Fourfold Pictures — visual storytelling in film and photography, capturing weddings as they truly felt.";
+  "Luxury destination and editorial wedding photographers and filmmakers Gaurav & Priyanka Shukla. Weddings across the USA, India, Bahrain, Italy and worldwide.";
+/** The home page's title in search results: who we are, what we do, where. */
+export const SITE_TITLE =
+  "Fourfold Pictures | Luxury Destination Wedding Photographer & Filmmaker · USA & India";
 export const SITE_URL =
   process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 

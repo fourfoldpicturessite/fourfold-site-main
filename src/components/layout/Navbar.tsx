@@ -52,17 +52,17 @@ export default function Navbar() {
   // Tied to the page it was opened on, so any navigation closes it.
   const [openOn, setOpenOn] = useState<string | null>(null);
   const open = openOn === pathname;
-  // Split brand (Fourfold TL / Pictures BR) on the couples index only; the home page's wall keeps
-  // the feather logo, centred between MENU and INQUIRE.
+  // Home and the couples index centre the feather logo at the top; the other pages keep it
+  // top-left with MENU top-right, and a couple's gallery centres it itself.
   const wallHome = pathname === ROUTES.HOME;
-  const brandSpread = pathname === ROUTES.PORTFOLIO;
+  const centredLogo = wallHome || pathname === ROUTES.PORTFOLIO;
   const isGallery = /^\/portfolio\/[^/]+/.test(pathname);
   // A couple's page keeps its bottom-left for the photo count, so INQUIRE sits bottom-right there;
-  // the home page puts it at the top right, across from MENU.
+  // Home and the index put it at the top right, across from MENU.
   const contactCorner: "right" | "bottom" | "top" | null =
     pathname === ROUTES.CONTACT
       ? null
-      : wallHome
+      : centredLogo
         ? "top"
         : isGallery
           ? "right"
@@ -90,15 +90,6 @@ export default function Navbar() {
     };
   }, [open]);
 
-  useEffect(() => {
-    const root = document.documentElement;
-    if (brandSpread) root.dataset.brand = "spread";
-    else delete root.dataset.brand;
-    return () => {
-      delete root.dataset.brand;
-    };
-  }, [brandSpread]);
-
   return (
     <>
       <header className="pointer-events-none fixed inset-x-0 top-0 z-[60] text-paper mix-blend-difference in-data-[menu]:text-menu-text in-data-[menu]:mix-blend-normal">
@@ -106,49 +97,31 @@ export default function Navbar() {
           className={cn(
             "flex max-w-none items-start justify-between",
             // With the menu open, the same spacing as every other page so the logo and CLOSE line up.
-            brandSpread
-              ? "px-3 py-4 in-data-[menu]:py-6 md:px-5 md:py-5 md:in-data-[menu]:py-6"
-              : wallHome
+            wallHome
                 ? // MENU and INQUIRE line up with the wall's outer edges.
                   "px-3 py-3 in-data-[menu]:py-6 md:px-4 md:py-6 xl:px-6 in-data-[menu]:xl:px-5"
                 : "px-3 py-6 md:px-5",
           )}
         >
-          {brandSpread ? (
-            <Link
-              href={ROUTES.HOME}
-              aria-label={SITE_NAME}
-              data-intro-logo
-              className="intro-brand intro-brand-tl pointer-events-auto font-brand"
-            >
-              <IntroLetters text={SITE_SHORT_NAME} />
-            </Link>
-          ) : null}
-          {/* The stacked logo with its feather: on every page, and over the open menu on
-              Home and Portfolio in place of the split name, so the menu looks the same everywhere. */}
-          {brandSpread ? (
-            <div data-menu-logo>
-              <Logo className="pointer-events-auto" />
+          {/* The stacked logo with its feather: top centre on Home and the index, top-left elsewhere;
+              with the menu open it sits top-left so the menu looks the same everywhere. */}
+          <div
+            className={cn(
+              centredLogo &&
+                "absolute left-1/2 -translate-x-1/2 in-data-[menu]:static in-data-[menu]:translate-x-0",
+            )}
+          >
+            <div data-intro-logo className="inline-block">
+              <Logo className="pointer-events-auto" compact={wallHome} />
             </div>
-          ) : (
-            <div
-              className={cn(
-                wallHome &&
-                  "absolute left-1/2 -translate-x-1/2 in-data-[menu]:static in-data-[menu]:translate-x-0",
-              )}
-            >
-              <div data-intro-logo className="inline-block">
-                <Logo className="pointer-events-auto" compact={wallHome} />
-              </div>
-            </div>
-          )}
+          </div>
           <div
             data-intro-from="right"
             className={cn(
               "flex items-center gap-7 pt-1 md:gap-10 md:pt-2",
               // Home: MENU top-left and INQUIRE top-right, either side of the centred logo;
               // with the menu open, CLOSE returns to the right like every other page.
-              wallHome &&
+              centredLogo &&
                 "w-full justify-between in-data-[menu]:ml-auto in-data-[menu]:w-auto",
             )}
           >
@@ -169,7 +142,7 @@ export default function Navbar() {
               onClick={() => setOpenOn(open ? null : pathname)}
               className={cn(
                 CORNER_LABEL,
-                wallHome && "-order-1 in-data-[menu]:order-none",
+                centredLogo && "-order-1 in-data-[menu]:order-none",
               )}
             >
               <RollingLabel words={["Menu", "Close"]} active={open ? 1 : 0} />
@@ -183,9 +156,7 @@ export default function Navbar() {
         <Container
           className={cn(
             "flex max-w-none items-end justify-between",
-            brandSpread
-              ? "px-3 pt-6 pb-4 md:px-5 md:pb-5"
-              : "px-3 pt-6 pb-6 md:px-5 md:pb-8",
+            "px-3 pt-6 pb-6 md:px-5 md:pb-8",
           )}
         >
           {contactCorner === "bottom" ? (
@@ -194,7 +165,6 @@ export default function Navbar() {
               data-corner-inquire
               className={cn(
                 "group/inquire pointer-events-auto flex items-baseline gap-5",
-                brandSpread && "mb-1 md:mb-2",
               )}
             >
               <Link
@@ -223,16 +193,6 @@ export default function Navbar() {
             >
               <RollingLabel words={["Inquire"]} />
             </Link>
-          ) : null}
-          {brandSpread ? (
-            <span
-              aria-hidden="true"
-              data-intro-pictures
-              className="intro-brand intro-brand-br font-brand-sub font-medium tracking-[0.08em] uppercase"
-            >
-              {/* Starts just after Fourfold begins, so both words develop as one wave. */}
-              <IntroLetters text="Pictures" offset={3} />
-            </span>
           ) : null}
         </Container>
       </footer>

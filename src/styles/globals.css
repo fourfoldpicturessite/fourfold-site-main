@@ -6,7 +6,9 @@
   --menu-bg: #050404;
   --menu-text: #faf8f5;
   --menu-accent: #cdb89c;
-  --footer-bg: #ffffff;
+  /* Page background; the menu's page-colour picker overrides it at runtime. The footer follows it. */
+  --page-bg: #ffffff;
+  --footer-bg: var(--page-bg);
   --footer-text: #0a0a0a;
 }
 
