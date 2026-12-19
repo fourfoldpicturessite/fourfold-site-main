@@ -11,7 +11,6 @@ import {
 } from "@/lib/constants";
 import { fontVariables } from "@/lib/fonts";
 import { INTRO_BOOT_SCRIPT, INTRO_NOSCRIPT_STYLE } from "@/lib/intro";
-import { colors } from "@/lib/theme";
 import "@/styles/globals.css";
 
 export const metadata: Metadata = {
@@ -32,7 +31,8 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: colors.paper,
+  // The browser's bar on phones matches the Linen page (--page-bg in globals.css).
+  themeColor: "#f0e9e0",
 };
 
 /** Shared shell only — site chrome lives in `(site)`, Studio stays clean. */

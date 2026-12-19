@@ -38,15 +38,21 @@ function accept() {
 
 /**
  * Cookie & privacy notice: a slim white rounded box on one line, centred at the foot of the
- * screen (on phones it rests just above the bottom edge on the home page, and is lifted clear of the
- * INQUIRE corner on other pages). COOKIES in Futura capitals, the line in the serif,
+ * screen (on phones, as low as each page's corners allow; see below). COOKIES in Futura capitals, the line in the serif,
  * and a small GOT IT whose letters roll. Steps aside for the footer; once accepted it never returns.
  */
 export default function CookieConsent() {
   const visible = useSyncExternalStore(subscribe, shouldShow, () => false);
-  // The home page keeps nothing in its bottom corners (INQUIRE sits at the top there), so on phones
-  // the notice can rest low, just above the screen's edge, instead of floating over the photos.
-  const low = usePathname() === ROUTES.HOME;
+  // On phones the notice sits as low as each page allows: right at the foot where the bottom
+  // corners are empty (home, where INQUIRE is at the top, and the inquiry page itself), just above
+  // a couple's photo counter on their gallery, and just above the INQUIRE corner everywhere else.
+  const pathname = usePathname();
+  const phoneBottom =
+    pathname === ROUTES.HOME || pathname === ROUTES.CONTACT
+      ? "bottom-[calc(0.75rem+env(safe-area-inset-bottom))]"
+      : /^\/portfolio\/[^/]+/.test(pathname)
+        ? "bottom-[calc(8.75rem+env(safe-area-inset-bottom))]"
+        : "bottom-[calc(3.25rem+env(safe-area-inset-bottom))]";
 
   return (
     <section
@@ -58,9 +64,7 @@ export default function CookieConsent() {
       data-cookie-line
       className={cn(
         "pointer-events-none fixed inset-x-3 z-[52] translate-y-4 rounded-2xl bg-paper px-4 py-3 text-ink opacity-0 shadow-[0_14px_40px_-18px_rgba(10,10,10,0.35)] transition-[opacity,translate] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] data-visible:pointer-events-auto data-visible:translate-y-0 data-visible:opacity-100 sm:inset-x-auto sm:left-1/2 sm:w-max sm:max-w-[calc(100vw-2rem)] sm:-translate-x-1/2 sm:px-6 sm:py-3.5 md:bottom-4",
-        low
-          ? "bottom-[calc(0.75rem+env(safe-area-inset-bottom))]"
-          : "bottom-[calc(5.25rem+env(safe-area-inset-bottom))]",
+        phoneBottom,
       )}
     >
       <div className="flex items-center justify-between gap-5 sm:gap-7">

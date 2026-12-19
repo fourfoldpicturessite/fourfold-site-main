@@ -539,16 +539,6 @@ html[data-footer] [data-cookie-line] {
   pointer-events: none;
 }
 
-/* The menu's feather: a slow breath, barely moving. */
-@keyframes feather-sway {
-  from {
-    transform: rotate(-2deg) translateY(0);
-  }
-  to {
-    transform: rotate(2.5deg) translateY(-1.5%);
-  }
-}
-
 /* Credit underline: sweeps out to the right, then redraws from the left. */
 /* Inquiry page: headline lines rise out of their masks once the intro reveals the page, or on arrival. */
 html:not([data-intro]) [data-inquire-line] {
