@@ -141,6 +141,11 @@ export type Gallery = {
    * `rotation` or the gallery. Shuffled with any clips on each page load.
    */
   covers?: readonly string[];
+  /**
+   * Where each cover sits when a frame is shorter than the photo (the home wall's 3:4 tiles), as a
+   * CSS object-position, from the focus point set on the photo in the CMS. Unset means the top.
+   */
+  coverFocus?: Readonly<Record<string, string>>;
   /** Extra portraits used when `covers` is not set; defaults to the gallery's first few. */
   rotation?: readonly string[];
   /**
@@ -614,6 +619,11 @@ export const PUBLICATIONS = [
   "Khush",
   "Wezoree",
 ] as const;
+
+/** A cover's position in a frame that trims it: its CMS focus point, else the top. */
+export function coverPosition(gallery: Gallery, src: string) {
+  return gallery.coverFocus?.[src] ?? "50% 0%";
+}
 
 export type CoverFrame =
   { kind: "image"; src: string } | { kind: "video"; src: string };

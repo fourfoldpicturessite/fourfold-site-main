@@ -1,13 +1,13 @@
 @import "tailwindcss";
 @config "../../tailwind.config.ts";
 
-/* Menu and footer palette defaults (Fourfold: warm ink and paper); the menu's palette picker overrides these at runtime. */
+/* The site's colours, chosen by Gaurav (2026-12-19): the menu in Antique Rosewood, pages on Linen. */
 :root {
-  --menu-bg: #050404;
-  --menu-text: #faf8f5;
-  --menu-accent: #cdb89c;
-  /* Page background; the menu's page-colour picker overrides it at runtime. The footer follows it. */
-  --page-bg: #ffffff;
+  --menu-bg: #7a5250;
+  --menu-text: #f5e9e2;
+  --menu-accent: #e8c9b4;
+  /* Page background; the footer follows it. */
+  --page-bg: #f0e9e0;
   --footer-bg: var(--page-bg);
   --footer-text: #0a0a0a;
 }

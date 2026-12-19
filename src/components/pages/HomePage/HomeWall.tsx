@@ -3,7 +3,12 @@
 import Image from "next/image";
 import Link from "next/link";
 import { memo, useEffect, useRef, useState } from "react";
-import { galleryHref, ROUTES, type Gallery } from "@/lib/constants";
+import {
+  galleryHref,
+  ROUTES,
+  type Gallery,
+  coverPosition,
+} from "@/lib/constants";
 import { gsap } from "@/lib/gsap";
 import { useLenis } from "@/lib/lenis";
 import { cn } from "@/lib/utils";
@@ -327,7 +332,10 @@ export default function HomeWall({
                     quality={90}
                     priority={index < 6}
                     sizes="(min-width: 1024px) 33vw, 50vw"
-                    className="object-cover object-top"
+                    className="object-cover"
+                    style={{
+                      objectPosition: coverPosition(gallery, gallery.cover),
+                    }}
                   />
                 </span>
               </li>

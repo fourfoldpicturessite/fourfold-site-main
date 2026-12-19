@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { coverPool, type Gallery } from "@/lib/constants";
+import { coverPool, type Gallery, coverPosition } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
 /** How long each photo holds before the next one fades in: 8 seconds. */
@@ -183,14 +183,17 @@ export default function CoverStills({
               if (i === 0) onFirstLoad();
             }}
             className={cn(
-              "object-cover object-top",
+              "object-cover",
               i === turn.shown
                 ? "z-[2] opacity-100 transition-opacity ease-[cubic-bezier(0.33,1,0.68,1)]"
                 : i === turn.previous
                   ? "z-[1] opacity-100"
                   : "z-0 opacity-0",
             )}
-            style={{ transitionDuration: `${FADE_MS}ms` }}
+            style={{
+              transitionDuration: `${FADE_MS}ms`,
+              objectPosition: coverPosition(gallery, src),
+            }}
           />
         ) : null,
       )}

@@ -18,7 +18,7 @@ export const colors = {
   accent: "#6B6B6B",
   /** Muted captions, eyebrows, metadata */
   muted: "#8A8A8A",
-  /** Full-screen menu colours; defaults set in globals.css (warm ink and paper) */
+  /** Full-screen menu colours, set in globals.css (Antique Rosewood) */
   "menu-bg": "var(--menu-bg)",
   "menu-text": "var(--menu-text)",
   "menu-accent": "var(--menu-accent)",

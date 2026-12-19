@@ -74,6 +74,23 @@ export function mapCouple(doc: SanityCouple): Gallery | null {
     .filter((src): src is string => Boolean(src));
   const [cover, ...rotation] = stills;
   if (!cover) return null;
+  // A focus point set on a cover in the CMS keeps that part in view when a frame trims the photo:
+  // the frame slides so the marked area is whole (top edge first, bottom edge last).
+  const coverFocus: Record<string, string> = {};
+  for (const image of doc.covers ?? []) {
+    const spot = image?.hotspot as
+      { x?: number; y?: number; width?: number; height?: number } | undefined;
+    const src = imageSrc(image, 2400);
+    if (!spot || !src) continue;
+    const along = (centre = 0.5, size = 1) =>
+      size >= 1
+        ? 50
+        : Math.round(
+            Math.min(1, Math.max(0, (centre - size / 2) / (1 - size))) * 100,
+          );
+    coverFocus[src] =
+      `${along(spot.x, spot.width)}% ${along(spot.y, spot.height)}%`;
+  }
 
   const clips = (doc.clips ?? [])
     .map(fileUrl)
@@ -106,6 +123,7 @@ export function mapCouple(doc: SanityCouple): Gallery | null {
     venue: doc.venue || "",
     city: doc.city || "",
     cover,
+    coverFocus,
     coverRatio,
     coverShape: first ? first.height / first.width : undefined,
     rotation,

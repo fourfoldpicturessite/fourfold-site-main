@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { LEGAL_LINKS, MENU_LINKS, ROUTES } from "@/lib/constants";
 import { cn } from "@/lib/utils";
-import PalettePicker from "./PalettePicker";
 import { useSiteSettings } from "./SiteSettingsProvider";
 
 /**
@@ -199,14 +198,6 @@ export default function Menu({
         <div className="size-full animate-[feather-sway_14s_ease-in-out_infinite_alternate] bg-menu-text [mask-image:url(/images/brand/feather.png)] [mask-size:contain] [mask-position:center] [mask-repeat:no-repeat] opacity-[0.1] motion-reduce:animate-none" />
       </div>
 
-      {/* Menu colours on larger screens: top-right, level with the first page name. */}
-      <div
-        className={cn(wordClass, "absolute top-36 right-[6vw] z-10 hidden md:block")}
-        style={wordStyle(PAGES.length + 1)}
-      >
-        <PalettePicker tabIndex={tabIndex} />
-      </div>
-
       {/* On short phones the details keep a clear gap below the pages and scroll into view, rather than crowding them. */}
       <div className="relative flex h-full flex-col justify-between gap-12 overflow-y-auto overscroll-contain px-4 pt-28 pb-5 md:gap-0 md:overflow-visible md:px-[6vw] md:pt-36 md:pb-8">
         <nav aria-label="Main">
@@ -330,10 +321,6 @@ export default function Menu({
               </li>
             ))}
           </ul>
-          {/* Menu colours, for choosing a palette (phones; larger screens show it top-right). */}
-          <div className="mt-8 md:hidden">
-            <PalettePicker tabIndex={tabIndex} />
-          </div>
         </div>
       </div>
     </div>
