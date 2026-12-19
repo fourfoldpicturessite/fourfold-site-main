@@ -26,6 +26,9 @@ export const PANEL_CLOSE_MS =
 /** Folds are see-through mid-swing (frosted over the blurred page) and settle solid, so no seams show. */
 const FOLD_OPACITY_CLOSED = 0.3;
 const FOLD_OPACITY_OPEN = 1;
+/** Paper grain: monochrome fractal noise, tiled; strength set by eye to sit just at the edge of notice. */
+const GRAIN = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")`;
+const GRAIN_OPACITY = 0.35;
 /** The page behind blurs as the menu opens and clears as it closes. */
 const BLUR_MS = 600;
 const WORDS_DELAY_MS = 420;
@@ -179,6 +182,22 @@ export default function Menu({
           <Fold key={index} index={index} open={open} />
         ))}
       </div>
+
+      {/*
+       * A very fine paper grain over the rosewood, so the panel reads like printed stock rather
+       * than flat screen colour. Still (no animation), barely visible, and only once the folds
+       * have settled, so it never shows over the swing.
+       */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[length:180px_180px] mix-blend-soft-light transition-opacity ease-out motion-reduce:transition-none"
+        style={{
+          backgroundImage: GRAIN,
+          opacity: open ? GRAIN_OPACITY : 0,
+          transitionDuration: open ? "900ms" : "250ms",
+          transitionDelay: open ? `${FOLD_MS - 200}ms` : "0ms",
+        }}
+      />
 
       {/* On short phones the details keep a clear gap below the pages and scroll into view, rather than crowding them. */}
       <div className="relative flex h-full flex-col justify-between gap-12 overflow-y-auto overscroll-contain px-4 pt-28 pb-5 md:gap-0 md:overflow-visible md:px-[6vw] md:pt-36 md:pb-8">
