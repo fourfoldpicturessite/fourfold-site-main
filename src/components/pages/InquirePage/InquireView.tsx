@@ -120,13 +120,6 @@ function Opening({
 }) {
   return (
     <header className="relative overflow-hidden px-4 pt-32 pb-16 md:grid md:min-h-svh md:grid-cols-12 md:items-center md:gap-x-[2vw] md:px-[5vw] md:pt-[16svh] md:pr-24 md:pb-[10svh]">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute top-[6%] left-[-30%] w-[120vw] text-ink opacity-[0.05] md:top-[8%] md:left-[-14%] md:w-[62vw]"
-      >
-        <Feather className="block w-full animate-[feather-sway_14s_ease-in-out_infinite_alternate] motion-reduce:animate-none" />
-      </div>
-
       <div className="relative md:col-span-6">
         <p className={cn(LABEL, "text-ink/50")}>Inquire</p>
         <h1 className="mt-7 font-display text-[16vw] leading-[0.95] tracking-[-0.015em] md:mt-10 md:text-[min(8vw,16svh)]">
