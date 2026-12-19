@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
+import ContactTracking from "@/components/layout/ContactTracking";
 import StructuredData from "@/components/seo/StructuredData";
 import {
   SITE_DESCRIPTION,
@@ -24,6 +25,10 @@ export const metadata: Metadata = {
     type: "website",
     siteName: SITE_NAME,
   },
+  // Google Search Console's HTML-tag check: paste the code from its "content" into Vercel's env vars.
+  verification: process.env.GOOGLE_SITE_VERIFICATION
+    ? { google: process.env.GOOGLE_SITE_VERIFICATION }
+    : undefined,
 };
 
 export const viewport: Viewport = {
@@ -52,6 +57,7 @@ export default function RootLayout({
         <StructuredData />
         {children}
         <Analytics />
+        <ContactTracking />
         <SpeedInsights />
       </body>
     </html>

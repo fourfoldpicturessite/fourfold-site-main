@@ -1,5 +1,6 @@
 "use client";
 
+import { track } from "@vercel/analytics";
 import Image from "next/image";
 import Link from "next/link";
 import { useActionState, useEffect, useState } from "react";
@@ -527,6 +528,11 @@ export default function InquireView({ content }: { content: InquireContent }) {
   const [errors, setErrors] = useState<InquiryErrors>({});
   const hasErrors = Object.keys(errors).length > 0;
   const lenis = useLenis();
+
+  // One "Inquiry sent" in Vercel Analytics per inquiry that reached the studio's inbox.
+  useEffect(() => {
+    if (state.status === "sent") track("Inquiry sent");
+  }, [state]);
 
   // A fresh draw of couples for each visit, made in the browser so first paint matches the server.
   const [photos, setPhotos] = useState<readonly FaqPhoto[]>([]);

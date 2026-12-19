@@ -55,6 +55,24 @@ export default function Navbar() {
   // Home and the couples index centre the feather logo at the top; the other pages keep it
   // top-left with MENU top-right, and a couple's gallery centres it itself.
   const wallHome = pathname === ROUTES.HOME;
+  // On the home page the centred logo would sit on the footer's closing line, so it fades out
+  // while the footer reaches the top of the screen, and back in on the way up.
+  const [overFooter, setOverFooter] = useState(false);
+  useEffect(() => {
+    if (!wallHome) return;
+    const footer = document.querySelector("[data-site-footer]");
+    if (!footer) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setOverFooter(entry.isIntersecting),
+      // Only the band at the very top of the screen, where the logo sits.
+      { rootMargin: "0px 0px -88% 0px" },
+    );
+    observer.observe(footer);
+    return () => {
+      observer.disconnect();
+      setOverFooter(false);
+    };
+  }, [wallHome]);
   const centredLogo = wallHome || pathname === ROUTES.PORTFOLIO;
   const isGallery = /^\/portfolio\/[^/]+/.test(pathname);
   // A couple's page keeps its bottom-left for the photo count, so INQUIRE sits bottom-right there;
@@ -98,9 +116,9 @@ export default function Navbar() {
             "flex max-w-none items-start justify-between",
             // With the menu open, the same spacing as every other page so the logo and CLOSE line up.
             wallHome
-                ? // MENU and INQUIRE line up with the wall's outer edges.
-                  "px-3 py-3 in-data-[menu]:py-6 md:px-4 md:py-6 xl:px-6 in-data-[menu]:xl:px-5"
-                : "px-3 py-6 md:px-5",
+              ? // MENU and INQUIRE line up with the wall's outer edges.
+                "px-3 py-3 in-data-[menu]:py-6 md:px-4 md:py-6 xl:px-6 in-data-[menu]:xl:px-5"
+              : "px-3 py-6 md:px-5",
           )}
         >
           {/* The stacked logo with its feather: top centre on Home and the index, top-left elsewhere;
@@ -112,7 +130,14 @@ export default function Navbar() {
             )}
           >
             <div data-intro-logo className="inline-block">
-              <Logo className="pointer-events-auto" compact={wallHome} />
+              <div
+                className={cn(
+                  "transition-opacity duration-500 ease-out in-data-[menu]:opacity-100",
+                  wallHome && overFooter && "pointer-events-none opacity-0",
+                )}
+              >
+                <Logo className="pointer-events-auto" compact={wallHome} />
+              </div>
             </div>
           </div>
           <div

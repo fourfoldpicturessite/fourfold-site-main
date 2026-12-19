@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import RollingLabel from "@/components/common/RollingLabel";
 import { useSyncExternalStore } from "react";
 import { ROUTES } from "@/lib/constants";
+import { cn } from "@/lib/utils";
 
 const STORAGE_KEY = "ff-cookie-consent";
 const listeners = new Set<() => void>();
@@ -36,11 +38,15 @@ function accept() {
 
 /**
  * Cookie & privacy notice: a slim white rounded box on one line, centred at the foot of the
- * screen below the opening couple and their name (on phones, lifted clear of the INQUIRE / PICTURES row). COOKIES in Futura capitals, the line in the serif,
+ * screen (on phones it rests just above the bottom edge on the home page, and is lifted clear of the
+ * INQUIRE corner on other pages). COOKIES in Futura capitals, the line in the serif,
  * and a small GOT IT whose letters roll. Steps aside for the footer; once accepted it never returns.
  */
 export default function CookieConsent() {
   const visible = useSyncExternalStore(subscribe, shouldShow, () => false);
+  // The home page keeps nothing in its bottom corners (INQUIRE sits at the top there), so on phones
+  // the notice can rest low, just above the screen's edge, instead of floating over the photos.
+  const low = usePathname() === ROUTES.HOME;
 
   return (
     <section
@@ -50,7 +56,12 @@ export default function CookieConsent() {
       inert={!visible}
       data-visible={visible ? "" : undefined}
       data-cookie-line
-      className="pointer-events-none fixed inset-x-3 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-[52] translate-y-4 rounded-2xl bg-paper px-4 py-3 text-ink opacity-0 shadow-[0_14px_40px_-18px_rgba(10,10,10,0.35)] transition-[opacity,translate] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] data-visible:pointer-events-auto data-visible:translate-y-0 data-visible:opacity-100 sm:inset-x-auto sm:left-1/2 sm:w-max sm:max-w-[calc(100vw-2rem)] sm:-translate-x-1/2 sm:px-6 sm:py-3.5 md:bottom-4"
+      className={cn(
+        "pointer-events-none fixed inset-x-3 z-[52] translate-y-4 rounded-2xl bg-paper px-4 py-3 text-ink opacity-0 shadow-[0_14px_40px_-18px_rgba(10,10,10,0.35)] transition-[opacity,translate] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] data-visible:pointer-events-auto data-visible:translate-y-0 data-visible:opacity-100 sm:inset-x-auto sm:left-1/2 sm:w-max sm:max-w-[calc(100vw-2rem)] sm:-translate-x-1/2 sm:px-6 sm:py-3.5 md:bottom-4",
+        low
+          ? "bottom-[calc(0.75rem+env(safe-area-inset-bottom))]"
+          : "bottom-[calc(5.25rem+env(safe-area-inset-bottom))]",
+      )}
     >
       <div className="flex items-center justify-between gap-5 sm:gap-7">
         <p className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">

@@ -59,6 +59,7 @@ export default function SiteFooter() {
   return (
     <footer
       key={pathname}
+      data-site-footer
       className="relative z-[51] flex min-h-svh flex-col bg-footer-bg text-footer-text"
     >
       {/* The closing title card. */}
