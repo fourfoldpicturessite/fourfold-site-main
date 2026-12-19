@@ -6,7 +6,10 @@ export default async function PortfolioView() {
   const galleries = await getGalleries();
   return (
     <>
-      <h1 className="sr-only">Portfolio index</h1>
+      <h1 className="sr-only">
+        Luxury destination wedding portfolio: weddings across India, the USA
+        and around the world
+      </h1>
       <PortfolioIndex galleries={galleries} />
     </>
   );

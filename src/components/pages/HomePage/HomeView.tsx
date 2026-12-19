@@ -11,7 +11,8 @@ export default async function HomeView() {
   return (
     <>
       <h1 className="sr-only">
-        Fourfold Pictures: wedding films and photography
+        Fourfold Pictures: luxury destination and editorial wedding
+        photographers and filmmakers
       </h1>
       <HomeWall galleries={galleries} />
     </>

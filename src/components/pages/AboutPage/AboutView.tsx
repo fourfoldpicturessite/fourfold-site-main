@@ -224,8 +224,13 @@ export default function AboutView({ content }: { content: AboutContent }) {
               className="absolute -inset-x-[100vw] -top-[100vh] -bottom-[min(4vw,7svh)] -z-10 hidden bg-canvas md:block"
             />
             <Reveal>
+              {/* The label shows as it always has; the heading search engines read names the founders. */}
               <h1 className={cn(LABEL, "text-ink/50")}>
-                About &middot; {SITE_NAME}
+                <span aria-hidden="true">About &middot; {SITE_NAME}</span>
+                <span className="sr-only">
+                  About Gaurav and Priyanka Shukla, luxury destination wedding
+                  photographers
+                </span>
               </h1>
             </Reveal>
             {/* Gaurav's ambassadorship: the brand's own wordmark, quiet, under the page title. */}
