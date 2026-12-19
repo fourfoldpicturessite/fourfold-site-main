@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePagePath } from "@/lib/usePagePath";
 import { useEffect, useRef } from "react";
 import RollingLabel from "@/components/common/RollingLabel";
 import RollingWord from "@/components/common/RollingWord";
@@ -26,7 +26,7 @@ const LABEL =
  * photographs showing through its letters, and a single line of essentials.
  */
 export default function SiteFooter() {
-  const pathname = usePathname();
+  const pathname = usePagePath();
   const settings = useSiteSettings();
   const bottomRef = useRef<HTMLDivElement>(null);
   const lenis = useLenis();

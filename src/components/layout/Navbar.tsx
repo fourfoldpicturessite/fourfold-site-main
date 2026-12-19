@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePagePath } from "@/lib/usePagePath";
 import { useEffect, useId, useRef, useState } from "react";
 import Container from "@/components/common/Container";
 import Logo from "@/components/common/Logo";
@@ -46,7 +46,7 @@ const CORNER_LABEL =
  * to the bottom-right corner; the inquiry page drops it.
  */
 export default function Navbar() {
-  const pathname = usePathname();
+  const pathname = usePagePath();
   const settings = useSiteSettings();
   const menuId = useId();
   // Tied to the page it was opened on, so any navigation closes it.

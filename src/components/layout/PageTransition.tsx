@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { usePagePath } from "@/lib/usePagePath";
 
 /**
  * Fades each new page in. Opacity only: a transform here would re-anchor the fixed controls
@@ -11,7 +11,7 @@ export default function PageTransition({
 }: {
   children: React.ReactNode;
 }) {
-  const pathname = usePathname();
+  const pathname = usePagePath();
 
   return (
     <div key={pathname} className="page-enter">

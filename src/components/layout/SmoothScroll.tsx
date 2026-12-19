@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef } from "react";
-import { usePathname } from "next/navigation";
+import { usePagePath } from "@/lib/usePagePath";
 import Lenis from "lenis";
 import "lenis/dist/lenis.css";
 import { gsap, ScrollTrigger } from "@/lib/gsap";
@@ -9,7 +9,7 @@ import { setLenis } from "@/lib/lenis";
 import { recordVisit } from "@/lib/visit-history";
 
 export default function SmoothScroll() {
-  const pathname = usePathname();
+  const pathname = usePagePath();
   const lenisRef = useRef<Lenis | null>(null);
   const pathRef = useRef(pathname);
   const positionsRef = useRef(new Map<string, number>());

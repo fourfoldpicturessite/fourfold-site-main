@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePagePath } from "@/lib/usePagePath";
 import RollingLabel from "@/components/common/RollingLabel";
 import { useSyncExternalStore } from "react";
 import { ROUTES } from "@/lib/constants";
@@ -37,7 +37,7 @@ function accept() {
 }
 
 /**
- * Cookie & privacy notice: a slim white rounded box on one line, centred at the foot of the
+ * Cookie & privacy notice: a slim rounded box in the page colour (Linen) on one line, centred at the foot of the
  * screen (on phones, as low as each page's corners allow; see below). COOKIES in Futura capitals, the line in the serif,
  * and a small GOT IT whose letters roll. Steps aside for the footer; once accepted it never returns.
  */
@@ -46,7 +46,7 @@ export default function CookieConsent() {
   // On phones the notice sits as low as each page allows: right at the foot where the bottom
   // corners are empty (home, where INQUIRE is at the top, and the inquiry page itself), just above
   // a couple's photo counter on their gallery, and just above the INQUIRE corner everywhere else.
-  const pathname = usePathname();
+  const pathname = usePagePath();
   const phoneBottom =
     pathname === ROUTES.HOME || pathname === ROUTES.CONTACT
       ? "bottom-[calc(0.75rem+env(safe-area-inset-bottom))]"
@@ -63,7 +63,7 @@ export default function CookieConsent() {
       data-visible={visible ? "" : undefined}
       data-cookie-line
       className={cn(
-        "pointer-events-none fixed inset-x-3 z-[52] translate-y-4 rounded-2xl bg-paper px-4 py-3 text-ink opacity-0 shadow-[0_14px_40px_-18px_rgba(10,10,10,0.35)] transition-[opacity,translate] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] data-visible:pointer-events-auto data-visible:translate-y-0 data-visible:opacity-100 sm:inset-x-auto sm:left-1/2 sm:w-max sm:max-w-[calc(100vw-2rem)] sm:-translate-x-1/2 sm:px-6 sm:py-3.5 md:bottom-4",
+        "pointer-events-none fixed inset-x-3 z-[52] translate-y-4 rounded-2xl bg-canvas px-4 py-3 text-ink opacity-0 shadow-[0_14px_40px_-18px_rgba(10,10,10,0.35)] ring-1 ring-ink/10 transition-[opacity,translate] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] data-visible:pointer-events-auto data-visible:translate-y-0 data-visible:opacity-100 sm:inset-x-auto sm:left-1/2 sm:w-max sm:max-w-[calc(100vw-2rem)] sm:-translate-x-1/2 sm:px-6 sm:py-3.5 md:bottom-4",
         phoneBottom,
       )}
     >
