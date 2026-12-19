@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import AboutView from "@/components/pages/AboutPage/AboutView";
+import JsonLd from "@/components/seo/JsonLd";
+import { SITE_URL } from "@/lib/constants";
 import { getAbout } from "@/lib/site-content";
 
 export const metadata: Metadata = {
@@ -10,5 +12,24 @@ export const metadata: Metadata = {
 };
 
 export default async function Page() {
-  return <AboutView content={await getAbout()} />;
+  const content = await getAbout();
+  // The studio's press features, so search engines and AI assistants can cite them.
+  const about = {
+    "@context": "https://schema.org",
+    "@type": "AboutPage",
+    url: new URL("/about", SITE_URL).toString(),
+    about: { "@id": `${SITE_URL}/#business` },
+    mentions: content.articles.map((article) => ({
+      "@type": "Article",
+      headline: article.headline,
+      url: article.href,
+      publisher: { "@type": "Organization", name: article.publication },
+    })),
+  };
+  return (
+    <>
+      <JsonLd data={about} />
+      <AboutView content={content} />
+    </>
+  );
 }

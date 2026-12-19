@@ -9,10 +9,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: path === ROUTES.HOME ? 1 : 0.8,
   }));
 
+  // Each couple's photographs travel with their page, so Google Images can find and credit them.
   const galleries = (await getGalleries()).map((gallery) => ({
     url: new URL(galleryHref(gallery.slug), SITE_URL).toString(),
     changeFrequency: "yearly" as const,
     priority: 0.6,
+    images: [gallery.cover, ...gallery.images.map((image) => image.src)]
+      .filter((src, index, list) => list.indexOf(src) === index)
+      .map((src) => new URL(src, SITE_URL).toString().replaceAll("&", "&amp;")),
   }));
 
   return [...pages, ...galleries];

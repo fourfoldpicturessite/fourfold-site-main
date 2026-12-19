@@ -84,14 +84,20 @@ const data = {
       founder: [
         {
           "@type": "Person",
+          "@id": `${SITE_URL}/about#gaurav`,
           name: "Gaurav Shukla",
-          jobTitle: "Wedding photographer and filmmaker",
+          jobTitle: "Wedding photographer and filmmaker, co-founder",
           award: "Canon Brand Ambassador",
+          url: `${SITE_URL}/about`,
+          sameAs: ["https://www.instagram.com/gauravs365/"],
         },
         {
           "@type": "Person",
+          "@id": `${SITE_URL}/about#priyanka`,
           name: "Priyanka Shukla",
-          jobTitle: "Wedding photographer and filmmaker",
+          jobTitle: "Wedding photographer and filmmaker, co-founder",
+          url: `${SITE_URL}/about`,
+          sameAs: ["https://www.instagram.com/priyanka021/"],
         },
       ],
       award: [
@@ -100,7 +106,12 @@ const data = {
         "Wezoree: Top 15 Wedding Photographers in India, 2026",
         "Wezoree: Top 10 Photographers in India, 2024",
       ],
-      sameAs: SOCIAL_LINKS.map((link) => link.href),
+      // Every profile that is the studio, so search engines and AI assistants join them up.
+      sameAs: [
+        ...SOCIAL_LINKS.map((link) => link.href),
+        "https://www.threads.com/@fourfoldpictures",
+        "https://wezoree.com/in/vendors/profile/12376-photographers-fourfold-pictures/",
+      ],
     },
   ],
 };
