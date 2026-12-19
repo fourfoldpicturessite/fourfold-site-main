@@ -20,12 +20,12 @@ const STREAM_CLEARANCE_PX = 40;
 /** A beat between the covers going down and the opening starting, so it starts without a stutter. */
 const START_DELAY_MS = 150;
 /**
- * The wall's grid, measured from Avagyan's: phones 12px margins and gaps; tablets and small laptops
- * 16px margins and 20px gaps; from 1280px 24px margins, 20px between columns and 28px between rows;
+ * The wall's grid, measured from Avagyan's: two columns up to 1024px (phones 12px margins and
+ * gaps, tablets 16px margins and 20px gaps), three from there; small laptops 16px and 20px; from 1280px 24px margins, 20px between columns and 28px between rows;
  * from 1536px 24px and 32px. Shared by the stream so its copies line up with the covers beneath.
  */
 const GRID =
-  "grid grid-cols-2 gap-3 px-3 md:grid-cols-3 md:gap-5 md:px-4 xl:gap-y-7 xl:px-6 2xl:gap-x-6 2xl:gap-y-8";
+  "grid grid-cols-2 gap-3 px-3 md:gap-5 md:px-4 lg:grid-cols-3 xl:gap-y-7 xl:px-6 2xl:gap-x-6 2xl:gap-y-8";
 /**
  * The page starts drifting 15 seconds after the wall has landed on desktop, and 20 seconds on
  * phones, where someone holding still to look at a photo shouldn't have it move under them.
@@ -157,7 +157,7 @@ const WallTile = memo(function WallTile({
           <CoverStills
             gallery={gallery}
             index={index}
-            sizes="(min-width: 768px) 33vw, 50vw"
+            sizes="(min-width: 1024px) 33vw, 50vw"
             priority={index < 6}
             onFirstLoad={() => setLoaded(true)}
           />
@@ -326,7 +326,7 @@ export default function HomeWall({
                     fill
                     quality={90}
                     priority={index < 6}
-                    sizes="(min-width: 768px) 33vw, 50vw"
+                    sizes="(min-width: 1024px) 33vw, 50vw"
                     className="object-cover object-top"
                   />
                 </span>

@@ -42,6 +42,15 @@ export type PressLogo = {
   ratio: number;
   /** Optical size, 1 = standard; taller two-line marks a little more, wide ones a little less. */
   scale: number;
+  /**
+   * What hovering the logo shows beside the cursor: its features' photos (each at its own shape,
+   * `ratio` = height / width), taking turns when there are several, or a film (`video`, with the
+   * first photo as its still).
+   */
+  preview?: {
+    photos: { src: string; ratio: number }[];
+    video?: string;
+  };
 };
 
 const logo = (name: string, file: string, ratio: number, scale: number) => ({

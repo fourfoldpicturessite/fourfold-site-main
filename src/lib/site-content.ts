@@ -36,6 +36,8 @@ type SanitySiteSettings = {
     | (NonNullable<SanityImageRef> & {
         name?: string | null;
         scale?: number | null;
+        previews?: SanityImageRef[] | null;
+        previewVideoUrl?: string | null;
       })[]
     | null;
   notFound?: {
@@ -46,6 +48,21 @@ type SanitySiteSettings = {
 };
 
 /** Contact details and social links from the CMS, falling back field by field. */
+/** A press logo's hover preview: its photos (and film, if any), or nothing. */
+function pressPreview(
+  images: SanityImageRef[] | null | undefined,
+  videoUrl: string | null | undefined,
+) {
+  const photos = (images ?? []).flatMap((image) => {
+    const size = imageSize(image);
+    return size
+      ? [{ src: imageUrl(image, "", 900), ratio: size.height / size.width }]
+      : [];
+  });
+  const video = videoUrl?.trim() || undefined;
+  return photos.length > 0 || video ? { photos, video } : undefined;
+}
+
 export const getSiteSettings = cache(async (): Promise<SiteSettings> => {
   // Contact details, press logos and the 404 live in three CMS documents; one request reads them.
   const result = await fetchOrNull<{
@@ -54,7 +71,7 @@ export const getSiteSettings = cache(async (): Promise<SiteSettings> => {
     notFound: SanitySiteSettings["notFound"];
     coupleCount: number | null;
   }>(
-    `{"settings": *[_id == "siteSettings"][0], "pressLogos": *[_id == "pressLogos"][0].logos, "notFound": *[_id == "notFoundPage"][0], "coupleCount": count(*[_type == "couple" && defined(slug.current)])}`,
+    `{"settings": *[_id == "siteSettings"][0], "pressLogos": *[_id == "pressLogos"][0].logos[]{..., "previewVideoUrl": previewVideo.asset->url}, "notFound": *[_id == "notFoundPage"][0], "coupleCount": count(*[_type == "couple" && defined(slug.current)])}`,
   );
   const doc: SanitySiteSettings | null = result
     ? {
@@ -74,6 +91,7 @@ export const getSiteSettings = cache(async (): Promise<SiteSettings> => {
         src: imageUrl(item, "", 800),
         ratio: size.width / size.height,
         scale: item.scale && item.scale > 0 ? item.scale : 1,
+        preview: pressPreview(item.previews, item.previewVideoUrl),
       },
     ];
   });

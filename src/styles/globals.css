@@ -642,8 +642,8 @@ html[data-intro] [data-inquire-line] {
  * The home wall's opening, measured from avagyanphoto.com: for three seconds on one ease, a
  * stream of the first covers rushes up from just below the screen, each column from its own
  * depth, and away off the top; behind it the wall glides up from six screens down and lands.
- * Desktop columns start 130% / 210% / 170% of a cover below and travel to −412%; phones (two
- * columns) start 220% / 300% and travel to −631%.
+ * Three-column screens start 130% / 210% / 170% of a cover below; two-column phones and tablets
+ * start 220% / 300%. Where they stop is measured from the covers (see HomeWall).
  */
 [data-wall],
 [data-wall-stream] > li {
@@ -674,7 +674,8 @@ html[data-intro] [data-inquire-line] {
   transform: translateY(var(--stream-end, -631%));
   transition: transform 3s cubic-bezier(0.25, 0.1, 0.25, 1);
 }
-@media (min-width: 48rem) {
+/* Three columns from 1024px, as on Avagyan (tablets keep two). */
+@media (min-width: 64rem) {
   [data-wall-stream]:not([data-playing]) > li:nth-child(3n + 1) {
     transform: translateY(130%);
   }
