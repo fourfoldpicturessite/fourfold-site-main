@@ -278,8 +278,8 @@ export const GALLERIES: readonly Gallery[] = [
     categories: ["couples"],
   },
   {
-    slug: "jacob-ria",
-    title: "Jacob & Ria",
+    slug: "jakob-ria",
+    title: "Jakob & Ria",
     subtitle: "The Wedding of",
     venue: "",
     city: "Mumbai", // placeholder: real city to come,

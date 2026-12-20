@@ -101,12 +101,12 @@ export const FAQ_PHOTOS: readonly FaqPhoto[] = [
   {
     src: "/images/faq/pool/jacob-ria-1.jpg",
     height: 2523,
-    couple: "Jacob & Ria",
+    couple: "Jakob & Ria",
   },
   {
     src: "/images/faq/pool/jacob-ria-2.jpg",
     height: 2523,
-    couple: "Jacob & Ria",
+    couple: "Jakob & Ria",
   },
   {
     src: "/images/faq/pool/sakshi-raghav-1.jpg",

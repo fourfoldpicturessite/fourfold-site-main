@@ -8,6 +8,12 @@ const nextConfig: NextConfig = {
     return [
       { source: "/portfolio", destination: "/couples", permanent: true },
       { source: "/index", destination: "/couples", permanent: true },
+      // Jakob & Ria's page moved when the spelling of his name was corrected.
+      {
+        source: "/portfolio/jacob-ria",
+        destination: "/portfolio/jakob-ria",
+        permanent: true,
+      },
       // The old Squarespace site's addresses, which Google still lists.
       { source: "/contact", destination: "/inquire", permanent: true },
       { source: "/contact-us", destination: "/inquire", permanent: true },

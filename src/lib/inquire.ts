@@ -11,7 +11,7 @@ const COUPLES: readonly [
   ["anique-shamil", "Anique & Shamil", 3],
   ["anish-anjana", "Anish & Anjana", 2],
   ["aryaman-prerna", "Aryaman & Prerna", 3],
-  ["jacob-ria", "Jacob & Ria", 3],
+  ["jacob-ria", "Jakob & Ria", 3], // the slug here only names the photo files
   ["karnika-nikhil", "Karnika & Nikhil", 4],
   ["kiren-james", "Kiren & James", 4, "Lake Como"],
   ["munesh-maliekah", "Munesh & Maliekah", 3],

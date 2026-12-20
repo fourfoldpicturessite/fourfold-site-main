@@ -132,18 +132,28 @@ function useWallDrift(
 const WallTile = memo(function WallTile({
   gallery,
   index,
+  filler = false,
 }: {
   gallery: Gallery;
   index: number;
+  /**
+   * An extra couple that completes the last row on two-column screens: shown only there, and
+   * skipped by screen readers and the keyboard, since the couple already appears above.
+   */
+  filler?: boolean;
 }) {
   const [loaded, setLoaded] = useState(false);
   // "Venue, City", leaving out the CMS's empty-field placeholders.
   const place = placeOf(gallery);
 
   return (
-    <li className="group/tile">
+    <li
+      className={cn("group/tile", filler && "lg:hidden")}
+      aria-hidden={filler || undefined}
+    >
       <Link
         href={galleryHref(gallery.slug)}
+        tabIndex={filler ? -1 : undefined}
         className="relative block overflow-hidden bg-ink/5 transition-transform duration-300 ease-out pointer-fine:group-hover/tile:scale-[1.03]"
       >
         {/*
@@ -298,6 +308,17 @@ export default function HomeWall({
 
   useWallDrift(wallRef, hoveringRef, landed);
 
+  // Picked in the browser after the page has loaded (so the server and browser first agree), from
+  // every couple but the last, which already sits beside the empty spot.
+  const [filler, setFiller] = useState<Gallery | null>(null);
+  useEffect(() => {
+    if (galleries.length < 3 || galleries.length % 2 === 0) return;
+    const pool = galleries.slice(0, -1);
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    const frame = requestAnimationFrame(() => setFiller(pick));
+    return () => cancelAnimationFrame(frame);
+  }, [galleries]);
+
   if (galleries.length === 0) return null;
 
   return (
@@ -359,6 +380,16 @@ export default function HomeWall({
           {galleries.map((gallery, index) => (
             <WallTile key={gallery.slug} gallery={gallery} index={index} />
           ))}
+          {/* With an odd number of couples, two-column screens would end on a lone cover; one more
+              couple, picked at random each visit, completes the row. */}
+          {filler ? (
+            <WallTile
+              key={`filler-${filler.slug}`}
+              gallery={filler}
+              index={galleries.length}
+              filler
+            />
+          ) : null}
         </ul>
       </div>
 
