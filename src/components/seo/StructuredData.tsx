@@ -33,7 +33,7 @@ const data = {
       alternateName: "Fourfold",
       url: SITE_URL,
       logo: `${SITE_URL}/images/brand/email-logo.png`,
-      image: `${SITE_URL}/opengraph-image.jpg`,
+      image: `${SITE_URL}/images/og/fourfold-share.jpg`,
       description: SITE_DESCRIPTION,
       slogan: "Style, story and soul.",
       email: CONTACT_DETAILS.email,
