@@ -23,7 +23,7 @@ const randomHold = () => HOLD_MS + (Math.random() * 2 - 1) * HOLD_JITTER_MS;
 /**
  * A couple's still covers. Photos are 2:3 and the frame is 3:4, so the crop is taken from the
  * bottom only: faces near the top are never cut, and the studio mark at the foot falls away.
- * With more than one still, a random different cover fades in every few seconds while the frame
+ * With more than one still, the next cover in order fades in every few seconds while the frame
  * is on screen; the next photo is fetched before it is shown, so a frame never fades to blank.
  */
 export default function CoverStills({
@@ -78,10 +78,8 @@ export default function CoverStills({
       );
       return Boolean(element?.complete && element.naturalWidth > 0);
     };
-    const pickAfter = (current: number) => {
-      const offset = 1 + Math.floor(Math.random() * (stills.length - 1));
-      return (current + offset) % stills.length;
-    };
+    // In order, as Gaurav set them in the CMS: 1 → 2 → 3 → 4 → back to 1.
+    const pickAfter = (current: number) => (current + 1) % stills.length;
     const tick = () => {
       // Nothing moves while the site is still opening, nor for five seconds after.
       if (!opensAt && opened())
@@ -129,7 +127,7 @@ export default function CoverStills({
           setTurn({ shown, previous, next });
           // Once the fade has finished, the photo underneath is hidden behind the new one, so
           // whichever photo comes next always starts from nothing and fades in over the full
-          // 1.5s, even when the random pick lands on the photo that was just showing.
+          // fade, even when a couple has only two photos and the last one comes round again.
           window.clearTimeout(settle);
           settle = window.setTimeout(
             () =>
@@ -143,7 +141,7 @@ export default function CoverStills({
           timer = window.setTimeout(tick, randomHold());
         });
     };
-    // The first change goes to a random cover too, not always the second.
+    // The first change goes to the second cover.
     next = pickAfter(0);
     const id = window.setTimeout(
       () => setTurn({ shown: 0, previous: -1, next }),
