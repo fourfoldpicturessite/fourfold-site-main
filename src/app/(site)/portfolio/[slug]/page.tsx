@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import GalleryView from "@/components/pages/GalleryPage/GalleryView";
 import JsonLd from "@/components/seo/JsonLd";
 import { SITE_URL } from "@/lib/constants";
-import { locate, occasionOf } from "@/lib/places";
+import { locate, occasionOf, searchTitle } from "@/lib/places";
 import { withoutStars } from "@/lib/withItalics";
 import {
   getGalleries,
@@ -31,12 +31,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     .map((part) => withoutStars(String(part)))
     .join(", ");
   const at = gallery.venue ? "at" : "in";
-  const label = occasion[0].toUpperCase() + occasion.slice(1);
 
   return {
-    title: where
-      ? `${title} · ${label} ${at} ${where}`
-      : title,
+    title: searchTitle({
+      title,
+      occasion,
+      venue: withoutStars(gallery.venue ?? ""),
+      city: withoutStars(gallery.city ?? ""),
+    }),
     description: `${title}'s ${occasion}${where ? ` ${at} ${where}` : ""}, photographed and filmed by Fourfold Pictures, luxury destination and editorial wedding photographers.`,
     alternates: { canonical: `/portfolio/${slug}` },
     openGraph: { images: [gallery.cover] },

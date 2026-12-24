@@ -157,7 +157,7 @@ export const FAQ_GROUPS: readonly FaqGroup[] = [
       {
         question: "Where are you based?",
         answer:
-          "Between Mumbai and California. Being on both sides of the world means we plan easily with couples in India, the US and everywhere in between.",
+          "In Mumbai, India, and we travel for weddings across the USA and around the world. We plan with you over video calls, so distance never gets in the way.",
       },
       {
         question: "Do you travel for destination weddings?",
@@ -189,6 +189,32 @@ export const FAQ_GROUPS: readonly FaqGroup[] = [
         question: "How do we secure our date?",
         answer:
           "Once you are happy with your proposal, a signed agreement and a booking retainer reserve your date. Until then, it stays open to other couples.",
+      },
+    ],
+  },
+  {
+    title: "Where we travel",
+    items: [
+      {
+        question: "Do you photograph Indian weddings in California and Florida?",
+        answer:
+          "Yes. In California we have photographed weddings at Grand Island Mansion in Sacramento and Four Seasons Westlake Village, near Los Angeles. In Florida, at The Biltmore in Miami and The St. Regis in Longboat Key, near Sarasota. We travel to every other state too.",
+      },
+      {
+        question: "How does it work if you travel to the USA for our wedding?",
+        answer:
+          "We plan everything with you over video calls and shared mood boards, then fly in for your celebrations. Your proposal is built around your events, wherever in the country they are.",
+      },
+      {
+        question: "Do you photograph palace weddings in Udaipur and Jaipur?",
+        answer:
+          "Yes. We have photographed weddings at The Leela Palace and Fairmont Udaipur Palace in Udaipur, and at Six Senses Fort Barwara near Jaipur. Many couples plan theirs with us from abroad.",
+      },
+      {
+        question:
+          "Do you photograph destination weddings in Lake Como, Bahrain and beyond?",
+        answer:
+          "Yes. We have photographed weddings in Lake Como, at Raffles Al Areen Palace and Sofitel Zallaq in Bahrain, at Schloss Bensberg in Germany and Graydon Hall Manor in Toronto, and in Bali, Singapore and Thailand.",
       },
     ],
   },

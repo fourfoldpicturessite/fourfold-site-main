@@ -14,6 +14,12 @@ const nextConfig: NextConfig = {
         destination: "/portfolio/jakob-ria",
         permanent: true,
       },
+      // Rohit & Roop's story was taken down; their old address opens the couples page.
+      {
+        source: "/portfolio/rohit-roop",
+        destination: "/couples",
+        permanent: true,
+      },
       // The old Squarespace site's addresses, which Google still lists.
       { source: "/contact", destination: "/inquire", permanent: true },
       { source: "/contact-us", destination: "/inquire", permanent: true },

@@ -55,7 +55,7 @@ export const FOOTER_LINKS: readonly NavLink[] = [
 export const CONTACT_DETAILS = {
   email: "fourfoldpictures@gmail.com",
   phone: "+91 77382 51867",
-  city: "India",
+  city: "Mumbai, India",
 } as const;
 
 /**
@@ -533,22 +533,6 @@ export const GALLERIES: readonly Gallery[] = [
       `${COVERS}/anish-anjana-2.jpg`,
       `${COVERS}/anish-anjana-3.jpg`,
       `${COVERS}/anish-anjana-4.jpg`,
-    ],
-    images: [],
-    categories: ["weddings", "couples"],
-  },
-  {
-    slug: "rohit-roop",
-    title: "Rohit & Roop",
-    subtitle: "The Wedding of",
-    venue: "",
-    city: "Mussoorie", // placeholder: real city to come,
-    cover: `${COVERS}/rohit-roop.jpg`,
-    coverRatio: 1.335, // studio mark cropped off the foot
-    rotation: [
-      `${COVERS}/rohit-roop-2.jpg`,
-      `${COVERS}/rohit-roop-3.jpg`,
-      `${COVERS}/rohit-roop-4.jpg`,
     ],
     images: [],
     categories: ["weddings", "couples"],

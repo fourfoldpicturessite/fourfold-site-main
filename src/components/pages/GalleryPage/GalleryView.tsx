@@ -287,15 +287,16 @@ export default function GalleryView({
   const shownRef = useRef(0);
   const [lightboxAt, setLightboxAt] = useState<number | null>(null);
   // How each photograph is described to search engines and screen readers.
-  const photoLabel = (() => {
-    const name = withoutStars(gallery.title);
-    const where = [gallery.venue, locate(gallery.city)?.full ?? gallery.city]
-      .filter(Boolean)
-      .map((part) => withoutStars(String(part)))
-      .join(", ");
-    const occasion = occasionOf(gallery.subtitle);
-    return where ? `${name}'s ${occasion} ${gallery.venue ? "at" : "in"} ${where}` : name;
-  })();
+  const name = withoutStars(gallery.title);
+  const where = [gallery.venue, locate(gallery.city)?.full ?? gallery.city]
+    .filter(Boolean)
+    .map((part) => withoutStars(String(part)))
+    .join(", ");
+  // " at The Biltmore, Miami, Florida, USA", or nothing when the place isn't filled in.
+  const atPlace = where ? ` ${gallery.venue ? "at" : "in"} ${where}` : "";
+  const photoLabel = atPlace
+    ? `${name}'s ${occasionOf(gallery.subtitle)}${atPlace}`
+    : name;
   const lenis = useLenis();
   // Left alone, the story drifts slowly down through the photographs and rests at the end.
   useIdleAutoScroll(gallery.images.length > 0, { loop: false });
@@ -493,7 +494,7 @@ export default function GalleryView({
   return (
     <section ref={sectionRef} className="relative bg-canvas text-ink">
       <h1 className="sr-only">
-        {withoutStars(gallery.subtitle)} {gallery.title}
+        {`${withoutStars(gallery.subtitle)} ${name}${atPlace}`}
       </h1>
 
       {/* BACK and the photograph number rest on the left edge, as MENU and INQUIRE do on the right. */}

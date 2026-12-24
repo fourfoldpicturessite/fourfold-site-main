@@ -95,3 +95,36 @@ export function occasionOf(subtitle: string | undefined | null) {
   if (lower.includes("editorial")) return "editorial";
   return "wedding";
 }
+
+/**
+ * A couple page's title in search results, led by the place and venue because that is what people
+ * search for: "Miami Wedding at The Biltmore, Florida · Vanila & Parth". Without a venue it reads
+ * "Lake Como Wedding Photography, Italy · Kiren & James".
+ */
+export function searchTitle({
+  title,
+  occasion,
+  venue,
+  city,
+}: {
+  title: string;
+  occasion: string;
+  venue?: string;
+  city?: string;
+}) {
+  const place = locate(city);
+  if (!place) return venue ? `${title} · ${capital(occasion)} at ${venue}` : title;
+  const [town, ...rest] = place.city.split(",").map((part) => part.trim());
+  // US weddings close on the state; everywhere else on whatever follows the town, then the country.
+  const around =
+    place.country === "USA" ? [place.region] : [...rest, place.country];
+  const wider = around.filter(
+    (part, index) => part && part !== town && around.indexOf(part) === index,
+  );
+  const what = venue
+    ? `${capital(occasion)} at ${venue}`
+    : `${capital(occasion)} Photography`;
+  return `${[`${town} ${what}`, ...wider].join(", ")} · ${title}`;
+}
+
+const capital = (word: string) => word[0].toUpperCase() + word.slice(1);

@@ -55,7 +55,7 @@ export const DEFAULT_FAQ: FaqContent = {
   headingTop: "Questions,",
   headingItalic: "answered.",
   intro:
-    "Everything couples ask us before they book, from Mumbai and California to Lake Como, Bahrain and beyond.",
+    "Everything couples ask us before they book, from California and Florida to Udaipur, Lake Como, Bahrain and beyond.",
   groups: FAQ_GROUPS,
   inquireQuestions: INQUIRE_FAQ,
   photos: FAQ_PHOTOS,
@@ -87,7 +87,7 @@ export const DEFAULT_INQUIRE: InquireContent = {
   noteHeadingTop: "Before the photographs,",
   noteHeadingItalic: "there is a conversation.",
   noteBody:
-    "Tell us how you met, who will fill the room, the song you will walk in to and what you most hope to remember. We read every note ourselves, from Mumbai or California, and write back within a day.",
+    "Tell us how you met, who will fill the room, the song you will walk in to and what you most hope to remember. We read every note ourselves, and write back within a day.",
   signature: "Gaurav & Priyanka",
   thanksMessage:
     "Your story is with us now. We will read it ourselves and write back within 24 hours.",
