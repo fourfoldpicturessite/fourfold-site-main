@@ -25,6 +25,8 @@ const nextConfig: NextConfig = {
       { source: "/contact-us", destination: "/inquire", permanent: true },
       { source: "/stories", destination: "/couples", permanent: true },
       { source: "/stories/:path*", destination: "/couples", permanent: true },
+      { source: "/films/:path*", destination: "/couples", permanent: true },
+      { source: "/films-1/:path*", destination: "/couples", permanent: true },
       { source: "/faqs", destination: "/faq", permanent: true },
       { source: "/about-us", destination: "/about", permanent: true },
       { source: "/home", destination: "/", permanent: true },
