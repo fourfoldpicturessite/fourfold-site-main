@@ -96,6 +96,22 @@ function compose(images: readonly GalleryImage[]): Row[] {
   return rows;
 }
 
+/** Never wider than the room beside the photograph, which narrows on small laptops and tablets. */
+const NAME_SIZE =
+  "block text-[length:var(--name-phone)] md:text-[length:min(var(--name-desk),var(--name-fit))]";
+
+/** How wide the display face sets each letter, upright or italic, in hundredths of its size. */
+const LETTER_WIDTHS = new Map(
+  "A62 B68 C71 D75 E71 F63 G74 H77 I36 J44 K67 L62 M103 N75 O81 P62 Q80 R65 S60 T71 U69 V72 W111 X69 Y59 Z65 a51 b54 c51 d54 e52 f32 g48 h56 i32 j31 k46 l28 m86 n57 o54 p55 q53 r42 s44 t35 u54 v46 w71 x48 y45 z50"
+    .split(" ")
+    .map((entry) => [entry[0], Number(entry.slice(1)) / 100]),
+);
+const widthOf = (name: string) =>
+  Array.from(name).reduce(
+    (sum, letter) => sum + (LETTER_WIDTHS.get(letter) ?? 0.6),
+    0,
+  );
+
 /** The name sized to fill its half of the opening without running into the photograph. */
 function nameSize(first: string, second: string) {
   // Phones put "& " before the second name; desktop sets the "&" on the photograph instead.
@@ -104,6 +120,8 @@ function nameSize(first: string, second: string) {
   return {
     phone: `${Math.min(17, 92 / (phone * 0.5)).toFixed(2)}vw`,
     desk: `${Math.min(9.5, 27 / (desk * 0.5)).toFixed(2)}vw`,
+    // The most the wider name's own column can hold on one line (cqi), with a sliver to spare.
+    fit: `${(98 / Math.max(widthOf(first), widthOf(second))).toFixed(2)}cqi`,
   };
 }
 
@@ -252,7 +270,8 @@ function Letters({
 }) {
   const letters = Array.from(text);
   return (
-    <span className="block">
+    // One line always: a name is never split between its letters.
+    <span className="block whitespace-nowrap">
       {letters.map((letter, index) => (
         <span
           key={index}
@@ -305,6 +324,7 @@ export default function GalleryView({
   const nameStyle = {
     "--name-phone": size.phone,
     "--name-desk": size.desk,
+    "--name-fit": size.fit,
   } as React.CSSProperties;
   const position = galleries.findIndex(({ slug }) => slug === gallery.slug);
   const nextGallery = galleries[(position + 1) % galleries.length];
@@ -558,9 +578,11 @@ export default function GalleryView({
         <p
           aria-hidden="true"
           style={nameStyle}
-          className="w-full text-center font-display text-[length:var(--name-phone)] leading-[0.92] md:translate-x-[calc(var(--part)*-6vw)] md:text-right md:text-[length:var(--name-desk)] md:opacity-[calc(1-var(--part)*0.7)]"
+          className="w-full text-center font-display leading-[0.92] md:[container-type:inline-size] md:translate-x-[calc(var(--part)*-6vw)] md:text-right md:opacity-[calc(1-var(--part)*0.7)]"
         >
-          <Letters text={firstName} fromEnd />
+          <span className={NAME_SIZE}>
+            <Letters text={firstName} fromEnd />
+          </span>
         </p>
 
         <div className="relative order-2 mt-6 w-full md:order-none md:mt-0 md:w-auto">
@@ -606,10 +628,10 @@ export default function GalleryView({
         <p
           aria-hidden="true"
           style={nameStyle}
-          className="w-full text-center font-display text-[length:var(--name-phone)] leading-[0.92] italic md:translate-x-[calc(var(--part)*6vw)] md:text-left md:text-[length:var(--name-desk)] md:opacity-[calc(1-var(--part)*0.7)]"
+          className="w-full text-center font-display leading-[0.92] italic md:[container-type:inline-size] md:translate-x-[calc(var(--part)*6vw)] md:text-left md:opacity-[calc(1-var(--part)*0.7)]"
         >
           {secondName ? (
-            <span className="block">
+            <span className={NAME_SIZE}>
               <span
                 data-name-letter
                 style={{ "--i": 0 } as React.CSSProperties}
