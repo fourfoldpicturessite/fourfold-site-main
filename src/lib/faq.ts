@@ -182,7 +182,7 @@ export const FAQ_GROUPS: readonly FaqGroup[] = [
       {
         question: "How far in advance should we book?",
         answer:
-          "Most couples book us four to five months ahead, and two to three months can work too, depending on the date. Wedding season fills first, so the earlier the better.",
+          "Most couples book us nine to twelve months ahead. Wedding season fills first, so the earlier the better.",
       },
       {
         // TO CONFIRM: retainer and agreement.
